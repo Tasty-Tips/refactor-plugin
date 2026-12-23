@@ -1,0 +1,209 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "coverage.schema.json",
+    "title": "Derived coverage",
+    "description": "File-level coverage, derived by the plugin's CLI from the inventory, the assignments, the findings files and the read log. A cell is one file under one method of one assignment. Cells are counted; single cells are listed only where they are an exception.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "auditId",
+        "baseCommit",
+        "totals",
+        "assignments",
+        "exceptions",
+        "noMethodApplies"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "baseCommit": {
+            "$ref": "#/$defs/commit"
+        },
+        "totals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["files", "excluded", "cells", "claimedNotOpened", "byStatus"],
+            "properties": {
+                "files": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "excluded": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "cells": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "claimedNotOpened": {
+                    "description": "Cells an agent claimed as examined although the read log does not show it opened the file; counted as covered indirectly.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "byStatus": {
+                    "$ref": "#/$defs/counts"
+                }
+            }
+        },
+        "assignments": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "state", "files", "methods"],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "state": {
+                        "description": "pending until the assignment has a valid findings file.",
+                        "enum": ["pending", "reported"]
+                    },
+                    "files": {
+                        "description": "Files of the scope that at least one of the methods applies to.",
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "methods": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["method", "cells", "byStatus"],
+                            "properties": {
+                                "method": {
+                                    "$ref": "#/$defs/id"
+                                },
+                                "cells": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                },
+                                "byStatus": {
+                                    "$ref": "#/$defs/counts"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "exceptions": {
+            "description": "Every cell that was left out, blocked, excluded or declared not applicable by an agent.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "assignment", "method", "status"],
+                "properties": {
+                    "path": {
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "assignment": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "method": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "status": {
+                        "enum": ["not-applicable", "excluded", "blocked", "unaccounted"]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "noMethodApplies": {
+            "description": "Files of the inventory that no method of this audit applies to, per category.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["category", "files"],
+                "properties": {
+                    "category": {
+                        "enum": [
+                            "source",
+                            "test",
+                            "manifest",
+                            "config",
+                            "migration",
+                            "documentation",
+                            "asset",
+                            "other"
+                        ]
+                    },
+                    "files": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "commit": {
+            "description": "A full git commit id.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        },
+        "counts": {
+            "description": "Cells per status.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "examined": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "analyzed-automatically": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "covered-indirectly": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "not-applicable": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "excluded": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "blocked": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "pending": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "unaccounted": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            }
+        }
+    }
+}

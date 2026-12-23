@@ -1,0 +1,8 @@
+{
+    "name": "refactor-plugin-validator-generator",
+    "private": true,
+    "description": "Pins Ajv and its dependencies for scripts/dev/generate-validators.mjs. Nothing the plugin runs uses it.",
+    "devDependencies": {
+        "ajv": "8.20.0"
+    }
+}

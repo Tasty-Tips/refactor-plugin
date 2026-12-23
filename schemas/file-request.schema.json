@@ -1,0 +1,58 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "file-request.schema.json",
+    "title": "File request of one work package",
+    "description": "What an implementer, who can write and edit files but not delete or move them, asks the CLI to do inside its work package's paths. Written by that implementer only; the CLI checks every path and carries the request out once, before the work package's check.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "auditId", "workPackageId", "operations"],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "workPackageId": {
+            "$ref": "#/$defs/id"
+        },
+        "operations": {
+            "description": "Carried out in this order. An empty list withdraws a request that was not accepted: nothing is deleted or moved.",
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["op", "path"],
+                "properties": {
+                    "op": {
+                        "description": "delete: remove the file at path. move: rename the file at path to the path in to.",
+                        "enum": ["delete", "move"]
+                    },
+                    "path": {
+                        "description": "An existing file inside the work package's paths.",
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "to": {
+                        "description": "For a move: where the file goes, inside the work package's paths; nothing may be there yet.",
+                        "$ref": "#/$defs/repositoryPath"
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        }
+    }
+}

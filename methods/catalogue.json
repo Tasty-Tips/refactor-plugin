@@ -1,0 +1,142 @@
+{
+    "schemaVersion": 1,
+    "technologies": [
+        {
+            "name": "react",
+            "dependencies": ["react", "react-dom", "preact"]
+        },
+        {
+            "name": "react-native",
+            "dependencies": ["react-native", "expo"]
+        },
+        {
+            "name": "http-api",
+            "dependencies": [
+                "express",
+                "fastify",
+                "koa",
+                "hono",
+                "restify",
+                "@hapi/hapi",
+                "@nestjs/core",
+                "next",
+                "flask",
+                "fastapi",
+                "django",
+                "starlette",
+                "github.com/gin-gonic/gin",
+                "github.com/labstack/echo",
+                "github.com/go-chi/chi",
+                "axum",
+                "actix-web",
+                "rocket",
+                "spring-boot-starter-web"
+            ]
+        },
+        {
+            "name": "postgres",
+            "dependencies": [
+                "pg",
+                "postgres",
+                "pg-promise",
+                "slonik",
+                "@neondatabase/serverless",
+                "@vercel/postgres",
+                "@supabase/supabase-js",
+                "psycopg",
+                "psycopg2",
+                "psycopg2-binary",
+                "asyncpg",
+                "github.com/jackc/pgx",
+                "github.com/lib/pq",
+                "tokio-postgres",
+                "postgresql"
+            ],
+            "languages": ["sql"]
+        },
+        {
+            "name": "background-jobs",
+            "dependencies": [
+                "bullmq",
+                "bull",
+                "bee-queue",
+                "agenda",
+                "pg-boss",
+                "graphile-worker",
+                "node-cron",
+                "@temporalio/worker",
+                "inngest",
+                "celery",
+                "rq",
+                "dramatiq",
+                "github.com/hibiken/asynq",
+                "apalis"
+            ]
+        }
+    ],
+    "methods": [
+        { "name": "architecture-analysis", "kind": "quality", "appliesTo": ["source", "manifest"] },
+        { "name": "complexity-analysis", "kind": "quality", "appliesTo": ["source"] },
+        { "name": "consistency-analysis", "kind": "quality", "appliesTo": ["source", "test"] },
+        { "name": "dead-code-analysis", "kind": "quality", "appliesTo": ["source", "manifest"] },
+        { "name": "dependency-analysis", "kind": "quality", "appliesTo": ["manifest", "source"] },
+        { "name": "documentation-analysis", "kind": "quality", "appliesTo": ["documentation"] },
+        { "name": "duplication-analysis", "kind": "quality", "appliesTo": ["source", "test"] },
+        { "name": "observability-analysis", "kind": "quality", "appliesTo": ["source"] },
+        {
+            "name": "performance-analysis",
+            "kind": "quality",
+            "appliesTo": ["source"],
+            "reportOnly": true
+        },
+        {
+            "name": "security-analysis",
+            "kind": "quality",
+            "appliesTo": ["source", "config", "migration", "manifest"],
+            "reportOnly": true
+        },
+        { "name": "technology-evaluation", "kind": "quality", "appliesTo": ["source", "manifest"] },
+        { "name": "test-quality-analysis", "kind": "quality", "appliesTo": ["test"] },
+        { "name": "type-safety-analysis", "kind": "quality", "appliesTo": ["source"] },
+        {
+            "name": "api-analysis",
+            "kind": "domain",
+            "appliesTo": ["source"],
+            "technology": "http-api"
+        },
+        {
+            "name": "background-job-analysis",
+            "kind": "domain",
+            "appliesTo": ["source"],
+            "technology": "background-jobs"
+        },
+        {
+            "name": "build-tooling-analysis",
+            "kind": "domain",
+            "appliesTo": ["config", "manifest"]
+        },
+        {
+            "name": "monorepo-analysis",
+            "kind": "domain",
+            "appliesTo": ["source", "manifest", "config"]
+        },
+        {
+            "name": "postgres-analysis",
+            "kind": "domain",
+            "appliesTo": ["source", "migration"],
+            "technology": "postgres"
+        },
+        {
+            "name": "react-analysis",
+            "kind": "domain",
+            "appliesTo": ["source"],
+            "technology": "react"
+        },
+        {
+            "name": "react-native-analysis",
+            "kind": "domain",
+            "appliesTo": ["source", "config"],
+            "technology": "react-native"
+        }
+    ]
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: implementer-edits-approved-package
+context:
+    scaffold_script: scaffold.sh

@@ -1,0 +1,318 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "audit-state.schema.json",
+    "title": "Audit state",
+    "description": "The one record of where an audit stands. Written only by the plugin's CLI; every stage transition is checked against it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "seal",
+        "auditId",
+        "pluginVersion",
+        "configHash",
+        "repository",
+        "scope",
+        "stage",
+        "baseline",
+        "history",
+        "workPackages",
+        "activeWorkPackage"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "seal": {
+            "description": "SHA-256 of the rest of this document, written by the plugin's CLI on every save. A state whose seal does not match was changed by something else and is refused.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "pluginVersion": {
+            "description": "The plugin version the audit runs on. A resume on another version is refused.",
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "configHash": {
+            "description": "Hash of the project config's content when the audit started.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "repository": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["baseCommit", "branch"],
+            "properties": {
+                "baseCommit": {
+                    "$ref": "#/$defs/commit"
+                },
+                "branch": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "scope": {
+            "description": "Paths the audit is limited to; empty for the whole repository.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "$ref": "#/$defs/repositoryPath"
+            }
+        },
+        "stage": {
+            "enum": [
+                "preflight",
+                "reconnaissance",
+                "discovery",
+                "review",
+                "consolidation",
+                "approval",
+                "implementation",
+                "verification",
+                "close",
+                "closed"
+            ]
+        },
+        "baseline": {
+            "description": "The repository's checks as they stood before the audit.",
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/check"
+            }
+        },
+        "history": {
+            "description": "Every stage transition, in order.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from", "to", "at"],
+                "properties": {
+                    "from": {
+                        "enum": [
+                            "preflight",
+                            "reconnaissance",
+                            "discovery",
+                            "review",
+                            "consolidation",
+                            "approval",
+                            "implementation",
+                            "verification",
+                            "close",
+                            "closed"
+                        ]
+                    },
+                    "to": {
+                        "enum": [
+                            "preflight",
+                            "reconnaissance",
+                            "discovery",
+                            "review",
+                            "consolidation",
+                            "approval",
+                            "implementation",
+                            "verification",
+                            "close",
+                            "closed"
+                        ]
+                    },
+                    "at": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "analysis": {
+            "description": "Present when this is an analysis (/refactor:analyze), not a whole audit: one method over the scope, discovery only. It goes from discovery straight to the close; nothing is reviewed, planned or changed.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["method"],
+            "properties": {
+                "method": {
+                    "description": "The one method of the plugin's catalogue that is applied.",
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+                    "maxLength": 80
+                }
+            }
+        },
+        "selection": {
+            "description": "The initiatives put forward for approval and the digest that names them.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["initiatives", "digest"],
+            "properties": {
+                "initiatives": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                        "$ref": "#/$defs/id"
+                    }
+                },
+                "digest": {
+                    "description": "The plan digest: the first 16 hex characters of a SHA-256.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{16}$"
+                }
+            }
+        },
+        "declined": {
+            "description": "Present when the operator declined the plan as a whole (typed /refactor:drop plan <reason> at the approval gate): nothing is approved or implemented, and the audit goes from approval straight to the close.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason", "at"],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                },
+                "at": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "workPackages": {
+            "description": "Progress of the approved work packages.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "status"],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "status": {
+                        "description": "dropped: given up by the operator (a typed /refactor:drop), or dependent on a work package that was.",
+                        "enum": ["active", "implemented", "verified", "dropped"]
+                    },
+                    "startedAt": {
+                        "description": "When the work package was picked up: only an implementer's edits logged after it count as this package's.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "checks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/$defs/check"
+                        }
+                    },
+                    "diffHash": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "verificationFailures": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "failedDiffHash": {
+                        "description": "The change that a verification or the checks failed; it is not checked again until revised.",
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "failedBy": {
+                        "enum": ["verification", "checks"]
+                    },
+                    "commit": {
+                        "$ref": "#/$defs/commit"
+                    },
+                    "fileRequests": {
+                        "description": "How many of the implementer's requests to delete or move files the CLI has carried out for this work package.",
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "dropped": {
+                        "description": "Why the work package was given up, and when the CLI set it aside.",
+                        "$ref": "#/$defs/operatorDecision"
+                    },
+                    "overruled": {
+                        "description": "The operator's reason for committing a change its verifier failed.",
+                        "$ref": "#/$defs/operatorDecision"
+                    }
+                }
+            }
+        },
+        "activeWorkPackage": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/id"
+                },
+                {
+                    "type": "null"
+                }
+            ]
+        },
+        "closing": {
+            "description": "The checks run when the audit closes, compared with the baseline.",
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/check"
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "operatorDecision": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason", "at"],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                },
+                "at": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "commit": {
+            "description": "A full git commit id.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        },
+        "check": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "command", "exitCode"],
+            "properties": {
+                "kind": {
+                    "enum": ["impacted", "full"]
+                },
+                "command": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "exitCode": {
+                    "description": "null when the command was not run.",
+                    "type": ["integer", "null"]
+                },
+                "skipped": {
+                    "description": "Why the command was not run.",
+                    "type": "string"
+                }
+            }
+        }
+    }
+}

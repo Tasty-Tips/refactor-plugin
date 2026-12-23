@@ -1,0 +1,90 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "approval.schema.json",
+    "title": "Approval record",
+    "description": "What the operator approved by typing the approval command. Written only by the plugin's prompt hook, outside the repository.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "auditId",
+        "digest",
+        "fingerprint",
+        "planVersion",
+        "selectedInitiatives",
+        "workPackages",
+        "baseCommit",
+        "headCommit",
+        "branch",
+        "approvedAt"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "digest": {
+            "description": "The plan digest: the first 16 hex characters of a SHA-256.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+        },
+        "fingerprint": {
+            "description": "The whole SHA-256 the digest is the start of; the gate compares this.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "planVersion": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "selectedInitiatives": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+                "$ref": "#/$defs/id"
+            }
+        },
+        "workPackages": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+                "$ref": "#/$defs/id"
+            }
+        },
+        "baseCommit": {
+            "$ref": "#/$defs/commit"
+        },
+        "headCommit": {
+            "description": "HEAD when the approval was typed.",
+            "$ref": "#/$defs/commit"
+        },
+        "branch": {
+            "type": "string",
+            "minLength": 1
+        },
+        "approvedAt": {
+            "type": "string",
+            "minLength": 1
+        },
+        "sessionId": {
+            "type": "string"
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "commit": {
+            "description": "A full git commit id.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+        }
+    }
+}

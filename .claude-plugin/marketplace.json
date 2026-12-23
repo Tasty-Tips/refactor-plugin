@@ -1,0 +1,14 @@
+{
+    "name": "tastytips",
+    "description": "Claude Code plugins by TastyTips",
+    "owner": {
+        "name": "TastyTips"
+    },
+    "plugins": [
+        {
+            "name": "refactor",
+            "source": "./",
+            "description": "Repository-wide refactoring audits with an approval gate"
+        }
+    ]
+}

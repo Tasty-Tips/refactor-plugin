@@ -1,0 +1,173 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "review.schema.json",
+    "title": "Review of one assignment's findings",
+    "description": "An independent reviewer's decision on every finding of one assignment. Written by that reviewer only.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "auditId", "assignmentId", "decisions"],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "assignmentId": {
+            "$ref": "#/$defs/id"
+        },
+        "decisions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["findingId", "decision", "rationale", "evidence", "confidence"],
+                "properties": {
+                    "findingId": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "decision": {
+                        "enum": ["accept", "reject", "merge"]
+                    },
+                    "mergeInto": {
+                        "description": "For merge: the accepted finding of this assignment that this one restates.",
+                        "$ref": "#/$defs/id"
+                    },
+                    "rejectionReason": {
+                        "description": "For reject, why: contradicted-by-code (the code shows the claim is false), intended (a documented or deliberate design), unsupported (the evidence does not establish the claim), no-benefit (true, but changing it would improve nothing), out-of-scope (not a matter for a refactoring audit). The rationale says what was found.",
+                        "enum": [
+                            "contradicted-by-code",
+                            "intended",
+                            "unsupported",
+                            "no-benefit",
+                            "out-of-scope"
+                        ]
+                    },
+                    "rationale": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "evidence": {
+                        "description": "What the reviewer checked for itself.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "$ref": "#/$defs/evidence"
+                        }
+                    },
+                    "confidence": {
+                        "enum": ["low", "medium", "high"]
+                    },
+                    "reportOnlySeverity": {
+                        "description": "For accept, when the finding is a bug, a security or a performance problem: how severe it is. The finding is then report-only, whatever its author called it, and cannot be planned. On a finding that is report-only already it replaces the author's severity.",
+                        "enum": ["low", "medium", "high", "critical"]
+                    }
+                },
+                "allOf": [
+                    {
+                        "if": {
+                            "type": "object",
+                            "required": ["decision"],
+                            "properties": {
+                                "decision": {
+                                    "const": "reject"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "object",
+                            "required": ["rejectionReason"],
+                            "properties": {
+                                "rejectionReason": {}
+                            }
+                        },
+                        "else": {
+                            "type": "object",
+                            "properties": {
+                                "rejectionReason": false
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "type": "object",
+                            "required": ["decision"],
+                            "properties": {
+                                "decision": {
+                                    "const": "merge"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "object",
+                            "required": ["mergeInto"],
+                            "properties": {
+                                "mergeInto": {}
+                            }
+                        },
+                        "else": {
+                            "type": "object",
+                            "properties": {
+                                "mergeInto": false
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "type": "object",
+                            "required": ["decision"],
+                            "properties": {
+                                "decision": {
+                                    "const": "accept"
+                                }
+                            }
+                        },
+                        "else": {
+                            "type": "object",
+                            "properties": {
+                                "reportOnlySeverity": false
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        },
+        "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "note"],
+            "properties": {
+                "path": {
+                    "$ref": "#/$defs/repositoryPath"
+                },
+                "lines": {
+                    "description": "Line or line range, such as 12 or 12-30.",
+                    "type": "string",
+                    "pattern": "^[0-9]+(?:-[0-9]+)?$"
+                },
+                "symbol": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "note": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        }
+    }
+}

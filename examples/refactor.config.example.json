@@ -1,0 +1,32 @@
+{
+    "schemaVersion": 1,
+    "artifactRoot": "docs/refactoring",
+    "entryPoint": "docs/refactor.md",
+    "baseBranch": "main",
+    "conventions": ["CONTRIBUTING.md", "docs/architecture.md"],
+    "exclude": [
+        { "path": "legacy/", "reason": "frozen, replaced next quarter" },
+        { "path": "src/generated/**", "reason": "generated from the API schema" }
+    ],
+    "include": ["src/schema/types.ts"],
+    "technologies": [
+        { "path": "src/jobs", "add": ["background-jobs"] },
+        { "path": "src/components", "remove": ["http-api"] }
+    ],
+    "partition": { "maxFiles": 80, "maxBytes": 300000 },
+    "waveSize": 4,
+    "checks": {
+        "impacted": [{ "command": "npm run lint" }, { "command": "npm test -- --changed" }],
+        "full": [
+            { "command": "npm run build", "onFailure": "block" },
+            { "command": "npm run test:integration", "needsServices": true }
+        ]
+    },
+    "models": {
+        "specialist": { "model": "opus", "effort": "high" },
+        "reviewer": { "model": "opus", "effort": "high" },
+        "architect": { "model": "opus", "effort": "high" },
+        "implementer": { "model": "sonnet", "effort": "high" },
+        "verifier": { "model": "opus", "effort": "high" }
+    }
+}

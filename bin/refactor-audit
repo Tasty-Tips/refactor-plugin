@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+import("../scripts/cli.mjs")
+    .then(({ main }) => main(process.argv.slice(2)))
+    .then(
+        (code) => (process.exitCode = code),
+        (error) => {
+            console.error(`refactor-audit: ${error.message}`);
+            process.exitCode = 2;
+        }
+    );

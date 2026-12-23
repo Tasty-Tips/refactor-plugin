@@ -1,0 +1,6 @@
+import a from "pkg-a";
+import { b } from './b.mjs';
+import "node:fs";
+export * from "pkg-c";
+const d = await import("pkg-d");
+const e = require("pkg-e");

@@ -1,0 +1,26 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "session-marker.schema.json",
+    "title": "Session marker",
+    "description": "Left by the plugin's prompt hook when a session runs one of the plugin's commands: proof that the hooks were on in that session. Lives outside the repository.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "sessionId", "pluginVersion", "at"],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "sessionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,128}$"
+        },
+        "pluginVersion": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "at": {
+            "type": "string",
+            "minLength": 1
+        }
+    }
+}

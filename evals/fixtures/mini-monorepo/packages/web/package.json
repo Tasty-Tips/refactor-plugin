@@ -1,0 +1,6 @@
+{
+    "name": "@mini/web",
+    "version": "1.0.0",
+    "type": "module",
+    "dependencies": { "@mini/core": "1.0.0", "@mini/text": "1.0.0" }
+}

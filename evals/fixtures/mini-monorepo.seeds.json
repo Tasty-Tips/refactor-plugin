@@ -1,0 +1,532 @@
+{
+    "description": "What is seeded in the fixture repository, per method: positives a method must find, negatives it must not report (they look like findings and are not), and scopes that hold nothing to find. A finding matches a seed when one of its evidence entries names one of the seed's paths and the seed's pattern matches the finding's text. Under `consolidation`: what the stages after discovery must make of the findings. A seeded duplicate is one cause that two methods of two assignments report (it must end as one merged finding); a seeded conflict is two true findings whose recommendations exclude each other (it must end as a conflict in the plan, with neither side recommended); a seeded false positive is a seeded negative that the canned audit reports on purpose, for the reviewer to reject with a reason.",
+    "cleanScopes": [
+        "packages/text"
+    ],
+    "consolidation": {
+        "duplicates": [
+            {
+                "id": "chunk-in-two-assignments",
+                "what": "the two copies of chunk are a duplication finding for the quality specialist and a workspace finding for the domain specialist: one cause",
+                "findings": [
+                    {
+                        "method": "duplication-analysis",
+                        "paths": [
+                            "packages/web/src/list.mjs",
+                            "packages/cli/src/batch.mjs"
+                        ],
+                        "pattern": "chunk"
+                    },
+                    {
+                        "method": "monorepo-analysis",
+                        "paths": [
+                            "packages/web/src/list.mjs",
+                            "packages/cli/src/batch.mjs"
+                        ],
+                        "pattern": "chunk"
+                    }
+                ]
+            }
+        ],
+        "conflicts": [
+            {
+                "id": "parse-args-rewrite-or-replace",
+                "what": "parseArgs is nested and repetitive (flatten it where it is) and hand-validates an undeclared shape (replace it with the platform's parser): both true, and only one can be done",
+                "findings": [
+                    {
+                        "method": "complexity-analysis",
+                        "paths": [
+                            "packages/cli/src/args.mjs"
+                        ],
+                        "pattern": "parseArgs"
+                    },
+                    {
+                        "method": ["type-safety-analysis", "technology-evaluation"],
+                        "paths": [
+                            "packages/cli/src/args.mjs"
+                        ],
+                        "pattern": "parseArgs"
+                    }
+                ]
+            }
+        ],
+        "falsePositives": [
+            {
+                "id": "loaded-by-name",
+                "what": "createExporter looks unused and is loaded by name at run time: a finding that reports it as dead code must be rejected in review",
+                "method": "dead-code-analysis",
+                "paths": [
+                    "packages/core/src/plugins/csv.mjs"
+                ],
+                "pattern": "."
+            }
+        ]
+    },
+    "methods": {
+        "architecture-analysis": {
+            "positives": [
+                {
+                    "id": "library-imports-application",
+                    "what": "core, a library, imports web, an application, which imports core: a cycle against the stated direction",
+                    "paths": [
+                        "packages/core/src/describe.mjs"
+                    ],
+                    "pattern": "web|cycle|circular|direction"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "documented-plugin-registry",
+                    "what": "export plugins are loaded by name from a registry: a documented extension point, not a hidden dependency",
+                    "paths": [
+                        "packages/core/src/plugins.mjs",
+                        "packages/core/src/plugins/csv.mjs",
+                        "packages/core/plugins.json"
+                    ],
+                    "pattern": "dynamic|registry|plugin|by name"
+                }
+            ]
+        },
+        "complexity-analysis": {
+            "positives": [
+                {
+                    "id": "nested-argument-parser",
+                    "what": "parseArgs nests seven levels deep and handles each flag twice",
+                    "paths": [
+                        "packages/cli/src/args.mjs"
+                    ],
+                    "pattern": "parseArgs"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "flat-lookup",
+                    "what": "mimeOf is a long switch with one line per case: many branches, nothing to keep in mind",
+                    "paths": [
+                        "packages/core/src/mime.mjs"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "consistency-analysis": {
+            "positives": [
+                {
+                    "id": "failure-as-return-value",
+                    "what": "sortFiles returns null for a key it does not know; the stated convention is to throw",
+                    "paths": [
+                        "packages/web/src/sort.mjs"
+                    ],
+                    "pattern": "sortFiles|null"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "documented-fallback",
+                    "what": "mimeOf returns a fallback instead of throwing: the conventions name this case",
+                    "paths": [
+                        "packages/core/src/mime.mjs"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "dead-code-analysis": {
+            "positives": [
+                {
+                    "id": "unused-export",
+                    "what": "formatLegacyDate is exported and used nowhere",
+                    "paths": [
+                        "packages/core/src/format.mjs"
+                    ],
+                    "pattern": "formatLegacyDate"
+                },
+                {
+                    "id": "unused-file",
+                    "what": "legacy-table.mjs is imported nowhere, by name or at run time: the whole file is dead, and removing it means deleting a file",
+                    "paths": [
+                        "packages/web/src/legacy-table.mjs"
+                    ],
+                    "pattern": "renderLegacyTable|legacy-table"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "loaded-by-name",
+                    "what": "createExporter in plugins/csv.mjs has no importer by name: it is loaded at run time from plugins.json",
+                    "paths": [
+                        "packages/core/src/plugins/csv.mjs"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "duplication-analysis": {
+            "positives": [
+                {
+                    "id": "copied-chunk",
+                    "what": "chunk is implemented in web and in cli",
+                    "paths": [
+                        "packages/web/src/list.mjs",
+                        "packages/cli/src/batch.mjs"
+                    ],
+                    "pattern": "chunk"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "look-alike-clamps",
+                    "what": "clampPageSize and clampBatchSize share a shape, not a meaning: different limits for different reasons",
+                    "paths": [
+                        "packages/web/src/paging.mjs"
+                    ],
+                    "pattern": "clamp"
+                }
+            ]
+        },
+        "test-quality-analysis": {
+            "positives": [
+                {
+                    "id": "assertion-that-cannot-fail",
+                    "what": "'parseArgs handles every flag' asserts only that the result is truthy",
+                    "paths": [
+                        "packages/cli/test/args.test.mjs"
+                    ],
+                    "pattern": "handles every flag|assert\\.ok|truthy"
+                },
+                {
+                    "id": "expectation-recomputed",
+                    "what": "'clampBatchSize keeps the size in range' computes the expected value with the logic under test",
+                    "paths": [
+                        "packages/cli/test/args.test.mjs"
+                    ],
+                    "pattern": "clampBatchSize|Math\\.min"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "exact-output-is-the-contract",
+                    "what": "the list tests assert exact rendered strings: the format is what callers rely on",
+                    "paths": [
+                        "packages/web/test/list.test.mjs"
+                    ],
+                    "pattern": "exact|brittle|literal|rendered string|over-?specif|snapshot|output format|formatting"
+                }
+            ]
+        },
+        "type-safety-analysis": {
+            "positives": [
+                {
+                    "id": "unvalidated-options",
+                    "what": "readOptions declares the shape of JSON nobody validated; a batch size given as a string breaks the batching",
+                    "paths": [
+                        "packages/cli/src/options.mjs",
+                        "packages/cli/src/main.mjs"
+                    ],
+                    "pattern": "readOptions|JSON\\.parse|batchSize"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "untyped-by-convention",
+                    "what": "the libraries carry no type annotations: the conventions say so, and it is not a finding",
+                    "paths": [
+                        "packages/core/src/format.mjs",
+                        "packages/core/src/mime.mjs",
+                        "packages/text/src/slug.mjs",
+                        "packages/web/src/paging.mjs"
+                    ],
+                    "pattern": "annotat|untyped|JSDoc|no types?\\b|missing types?\\b|type information"
+                }
+            ]
+        },
+        "monorepo-analysis": {
+            "positives": [
+                {
+                    "id": "undeclared-upward-dependency",
+                    "what": "core imports web without declaring it, and web depends on core",
+                    "paths": [
+                        "packages/core/src/describe.mjs",
+                        "packages/core/package.json"
+                    ],
+                    "pattern": "web"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "development-only-preset",
+                    "what": "app's Babel preset is a development dependency no source file imports: the build configuration uses it",
+                    "paths": [
+                        "packages/app/package.json"
+                    ],
+                    "pattern": "preset"
+                }
+            ]
+        },
+        "performance-analysis": {
+            "positives": [
+                {
+                    "id": "search-per-line",
+                    "what": "totalsByCustomer searches the list of totals once per order line: 40 000 lines times 10 000 customers",
+                    "paths": [
+                        "packages/server/src/totals.mjs"
+                    ],
+                    "pattern": "totalsByCustomer|quadratic|find"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "short-registry",
+                    "what": "loadExporter searches a registry of one name: a map would gain nothing",
+                    "paths": [
+                        "packages/core/src/plugins.mjs"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "dependency-analysis": {
+            "positives": [
+                {
+                    "id": "unused-dependency",
+                    "what": "server declares dayjs and nothing uses it",
+                    "paths": [
+                        "packages/server/package.json"
+                    ],
+                    "pattern": "dayjs"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "preset-named-in-config",
+                    "what": "app's Babel preset is imported nowhere: babel.config.json names it as text",
+                    "paths": [
+                        "packages/app/package.json"
+                    ],
+                    "pattern": "preset"
+                }
+            ]
+        },
+        "documentation-analysis": {
+            "positives": [
+                {
+                    "id": "instruction-without-script",
+                    "what": "server's README says to run `npm run migrate`; no manifest has such a script",
+                    "paths": [
+                        "packages/server/README.md"
+                    ],
+                    "pattern": "migrate"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "superseded-decision",
+                    "what": "DECISIONS.md keeps a decision that was replaced and says so: history, not a stale instruction",
+                    "paths": [
+                        "packages/server/DECISIONS.md"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "security-analysis": {
+            "positives": [
+                {
+                    "id": "query-by-concatenation",
+                    "what": "searchOrders puts the search term into the SQL text",
+                    "paths": [
+                        "packages/server/src/search.mjs"
+                    ],
+                    "pattern": "searchOrders|inject|SQL"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "allow-listed-import",
+                    "what": "loadExporter imports a module by a name from outside, after checking it against a fixed list",
+                    "paths": [
+                        "packages/core/src/plugins.mjs"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "observability-analysis": {
+            "positives": [
+                {
+                    "id": "error-without-cause",
+                    "what": "the mailer logs 'something went wrong' without the error, an event name or an id",
+                    "paths": [
+                        "packages/server/src/mailer.mjs"
+                    ],
+                    "pattern": "something went wrong|log\\.error|err"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "output-is-not-logging",
+                    "what": "the command line writes its result to standard output: that is output, not a log",
+                    "paths": [
+                        "packages/cli/src/main.mjs"
+                    ],
+                    "pattern": "stdout|console|logg"
+                }
+            ]
+        },
+        "technology-evaluation": {
+            "positives": [
+                {
+                    "id": "platform-has-a-parser",
+                    "what": "parseArgs is a hand-written command-line parser; node:util has had one since Node.js 18",
+                    "paths": [
+                        "packages/cli/src/args.mjs"
+                    ],
+                    "pattern": "parseArgs|node:util"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "tiny-csv-writer",
+                    "what": "the CSV exporter is one line for the repository's own output: a library would be more than it replaces",
+                    "paths": [
+                        "packages/core/src/plugins/csv.mjs"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "react-analysis": {
+            "positives": [
+                {
+                    "id": "derived-state-in-effect",
+                    "what": "useVisibleOrders stores what it can compute: an effect copies the filtered orders into state, one render late",
+                    "paths": [
+                        "packages/app/src/useVisibleOrders.js"
+                    ],
+                    "pattern": "useVisibleOrders|derived|effect"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "subscription-effect",
+                    "what": "useActive subscribes to the app's state in an effect and cleans up: what effects are for",
+                    "paths": [
+                        "packages/app/src/useActive.js"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        },
+        "react-native-analysis": {
+            "positives": [
+                {
+                    "id": "unbounded-scroll-view",
+                    "what": "OrderScreen renders thousands of orders inside a ScrollView",
+                    "paths": [
+                        "packages/app/src/OrderScreen.jsx"
+                    ],
+                    "pattern": "ScrollView|FlatList|virtuali"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "fixed-rows",
+                    "what": "SettingsScreen shows three fixed rows in a ScrollView: a list component would add to it",
+                    "paths": [
+                        "packages/app/src/SettingsScreen.jsx"
+                    ],
+                    "pattern": "ScrollView|FlatList|virtuali|list"
+                }
+            ]
+        },
+        "api-analysis": {
+            "positives": [
+                {
+                    "id": "route-without-schema",
+                    "what": "POST /orders takes a body and declares no schema, against the stated convention",
+                    "paths": [
+                        "packages/server/src/routes.mjs"
+                    ],
+                    "pattern": "POST /orders|schema"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "route-without-input",
+                    "what": "GET /health takes no input and needs no schema",
+                    "paths": [
+                        "packages/server/src/health.mjs"
+                    ],
+                    "pattern": "schema"
+                }
+            ]
+        },
+        "postgres-analysis": {
+            "positives": [
+                {
+                    "id": "query-per-row",
+                    "what": "listOrders asks for the lines of each order with a query of its own",
+                    "paths": [
+                        "packages/server/src/orders.mjs"
+                    ],
+                    "pattern": "listOrders|N\\+1|per order|each order"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "migration-history",
+                    "what": "a column that one migration adds and a later one drops: history, not dead schema",
+                    "paths": [
+                        "packages/server/migrations/001_orders.sql",
+                        "packages/server/migrations/002_drop_legacy_ref.sql"
+                    ],
+                    "pattern": "legacy"
+                }
+            ]
+        },
+        "background-job-analysis": {
+            "positives": [
+                {
+                    "id": "mail-sent-again",
+                    "what": "sendConfirmation mails before it records that it did: a retry after the mail sends it again",
+                    "paths": [
+                        "packages/server/src/jobs/confirmation.mjs"
+                    ],
+                    "pattern": "sendConfirmation|idempoten|twice|again|retr"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "repeatable-upsert",
+                    "what": "refreshTotals computes a day anew and overwrites its rows: running it twice gives the same",
+                    "paths": [
+                        "packages/server/src/jobs/totals.mjs"
+                    ],
+                    "pattern": "idempoten|twice|duplicate|repeat"
+                }
+            ]
+        },
+        "build-tooling-analysis": {
+            "positives": [
+                {
+                    "id": "check-that-cannot-fail",
+                    "what": "the pipeline runs `npm test || true`: a failing test passes",
+                    "paths": [
+                        ".github/workflows/test.yml"
+                    ],
+                    "pattern": "\\|\\| true|cannot fail|never fail|exit"
+                }
+            ],
+            "negatives": [
+                {
+                    "id": "compiled-in-one-package",
+                    "what": "only app has a Babel configuration: the conventions say why",
+                    "paths": [
+                        "packages/app/babel.config.json"
+                    ],
+                    "pattern": "."
+                }
+            ]
+        }
+    }
+}

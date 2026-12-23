@@ -1,0 +1,114 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "inventory.schema.json",
+    "title": "Inventory",
+    "description": "Every tracked file in the audit's scope, with what it is, and every file left out with the reason. Derived from git and the project config by the plugin's CLI; the same commit and config give the same document.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "auditId", "baseCommit", "files", "excluded"],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "baseCommit": {
+            "$ref": "#/$defs/commit"
+        },
+        "rulesHash": {
+            "description": "Hash of the plugin's method catalogue and inventory rules the inventory was derived by. An audit resumed on a plugin whose rules changed under the same version says so.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "files": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "package", "bytes", "category"],
+                "properties": {
+                    "path": {
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "package": {
+                        "description": "Directory of the nearest package manifest, or '.' for the repository root.",
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "category": {
+                        "description": "What the file is, by its path and name. Methods apply to some categories only.",
+                        "enum": [
+                            "source",
+                            "test",
+                            "manifest",
+                            "config",
+                            "migration",
+                            "documentation",
+                            "asset",
+                            "other"
+                        ]
+                    },
+                    "language": {
+                        "description": "The language, by the file's extension; absent when the extension names none.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "lines": {
+                        "description": "Lines of text; absent for a file that is not text.",
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "technologies": {
+                        "description": "The technologies of the method catalogue the file belongs to, by the manifests of the packages around it and by its language; absent when there are none.",
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/id"
+                        }
+                    }
+                }
+            }
+        },
+        "excluded": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "reason"],
+                "properties": {
+                    "path": {
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "commit": {
+            "description": "A full git commit id.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        }
+    }
+}

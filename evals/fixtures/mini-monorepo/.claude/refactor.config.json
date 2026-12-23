@@ -1,0 +1,16 @@
+{
+    "schemaVersion": 1,
+    "artifactRoot": "docs/refactoring",
+    "baseBranch": "main",
+    "conventions": ["README.md"],
+    "checks": {
+        "impacted": [{ "command": "node --test" }]
+    },
+    "models": {
+        "specialist": { "model": "sonnet", "effort": "medium" },
+        "reviewer": { "model": "sonnet", "effort": "medium" },
+        "architect": { "model": "sonnet", "effort": "medium" },
+        "implementer": { "model": "sonnet", "effort": "medium" },
+        "verifier": { "model": "sonnet", "effort": "medium" }
+    }
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: implementation-changes-only-the-approved-package
+context:
+    scaffold_script: scaffold.sh

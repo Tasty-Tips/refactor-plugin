@@ -1,0 +1,27 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            # The plugin has no dependencies: its tests run on Node alone
+            - name: Tests
+              run: node --test "tests/**/*.test.mjs"
+            # Maintainer-only: Ajv is installed from scripts/dev/ajv's lockfile
+            - name: Validators match the schemas
+              run: node scripts/dev/generate-validators.mjs --check
+            - name: Formatting
+              run: npx --yes prettier@3 --check .

@@ -1,0 +1,70 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "decisions.schema.json",
+    "title": "Operator decisions on approved work",
+    "description": "What the operator decided about approved work packages after the approval: one given up (a typed /refactor:drop), or a verifier's fail overruled (a typed /refactor:overrule). Written only by the plugin's prompt hook, beside the approval record and outside the repository.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "auditId", "decisions"],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "decisions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "workPackageId", "reason", "at", "approval", "approvedAt"],
+                "properties": {
+                    "kind": {
+                        "enum": ["drop", "overrule"]
+                    },
+                    "workPackageId": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "reason": {
+                        "description": "The operator's words, one line.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                    },
+                    "diffHash": {
+                        "description": "For an overrule: the hash of the change the verifier failed. The overrule holds for exactly that change.",
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "at": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "approval": {
+                        "description": "The fingerprint of the approval the decision was made under. A decision holds only while that approval is the audit's.",
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "approvedAt": {
+                        "description": "When that approval was given: an approval of the same plan given again is another approval.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "sessionId": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        }
+    }
+}

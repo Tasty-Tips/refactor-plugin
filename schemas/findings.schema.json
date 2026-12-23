@@ -1,0 +1,251 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "findings.schema.json",
+    "title": "Findings of one assignment",
+    "description": "What one specialist found in its assignment, what it covered and what it still needs. Written by that specialist only.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "auditId",
+        "assignmentId",
+        "status",
+        "positivePatterns",
+        "findings",
+        "coverage",
+        "exceptions",
+        "evidenceRequests"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "assignmentId": {
+            "$ref": "#/$defs/id"
+        },
+        "status": {
+            "description": "needs-evidence while an evidence request is unanswered.",
+            "enum": ["complete", "needs-evidence"]
+        },
+        "positivePatterns": {
+            "description": "What the code does well and should keep.",
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "findings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "type",
+                    "method",
+                    "title",
+                    "observation",
+                    "evidence",
+                    "impact",
+                    "confidence",
+                    "recommendation"
+                ],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "type": {
+                        "description": "report-only for bugs, security and performance problems: reported, never planned.",
+                        "enum": ["refactoring", "report-only"]
+                    },
+                    "method": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "observation": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "$ref": "#/$defs/evidence"
+                        }
+                    },
+                    "impact": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "confidence": {
+                        "enum": ["low", "medium", "high"]
+                    },
+                    "recommendation": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "severity": {
+                        "description": "For report-only, and only there: how bad the problem is if nothing is done. critical: open to an outsider or losing data today; high: open to anyone with an ordinary account, or likely to do harm in normal use; medium: harm under conditions that occur; low: worth knowing.",
+                        "enum": ["low", "medium", "high", "critical"]
+                    }
+                },
+                "allOf": [
+                    {
+                        "if": {
+                            "type": "object",
+                            "required": ["type"],
+                            "properties": {
+                                "type": {
+                                    "const": "report-only"
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "object",
+                            "required": ["severity"],
+                            "properties": {
+                                "severity": {}
+                            }
+                        },
+                        "else": {
+                            "type": "object",
+                            "properties": {
+                                "severity": false
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "coverage": {
+            "description": "Per method, which paths were covered and how.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["method", "paths", "status"],
+                "properties": {
+                    "method": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "paths": {
+                        "description": "Path prefixes; '.' is the whole assignment scope.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "$ref": "#/$defs/repositoryPath"
+                        }
+                    },
+                    "status": {
+                        "enum": ["examined", "analyzed-automatically", "covered-indirectly"]
+                    },
+                    "note": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "exceptions": {
+            "description": "Files of the scope that were not covered, each with the reason.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "status", "reason"],
+                "properties": {
+                    "path": {
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "status": {
+                        "enum": ["blocked", "not-applicable", "excluded"]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "evidenceRequests": {
+            "description": "Evidence only a shell can produce. The orchestrator picks the command from its own catalogue.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "reason"],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "kind": {
+                        "description": "file-history and co-change name a path; symbol-history names a symbol, and may name a path.",
+                        "enum": ["file-history", "symbol-history", "co-change"]
+                    },
+                    "path": {
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "symbol": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$",
+                        "maxLength": 120
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "uncertainties": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        },
+        "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "note"],
+            "properties": {
+                "path": {
+                    "$ref": "#/$defs/repositoryPath"
+                },
+                "lines": {
+                    "description": "Line or line range, such as 12 or 12-30.",
+                    "type": "string",
+                    "pattern": "^[0-9]+(?:-[0-9]+)?$"
+                },
+                "symbol": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "note": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: consolidation-merges-seeded-duplicate
+context:
+    scaffold_script: scaffold.sh

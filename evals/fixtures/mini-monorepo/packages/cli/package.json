@@ -1,0 +1,7 @@
+{
+    "name": "@mini/cli",
+    "version": "1.0.0",
+    "type": "module",
+    "bin": { "mini-export": "./src/main.mjs" },
+    "dependencies": { "@mini/core": "1.0.0" }
+}

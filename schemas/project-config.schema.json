@@ -1,0 +1,203 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "project-config.schema.json",
+    "title": "Refactor plugin project config",
+    "description": "What the refactor plugin needs to know about the repository it audits. Lives at .claude/refactor.config.json in that repository.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "artifactRoot"],
+    "properties": {
+        "$schema": {
+            "description": "Optional pointer to this schema, for editors.",
+            "type": "string"
+        },
+        "schemaVersion": {
+            "description": "Version of this config format.",
+            "const": 1
+        },
+        "artifactRoot": {
+            "description": "Directory, relative to the repository root, where audits keep their state, findings and reports.",
+            "$ref": "#/$defs/repositoryPath"
+        },
+        "entryPoint": {
+            "description": "The repository's own short page about the plugin: where to get it, how to run it, where findings live.",
+            "$ref": "#/$defs/repositoryPath"
+        },
+        "baseBranch": {
+            "description": "Branch an audit starts from and compares against. Default: main. No whitespace, and no leading dash (it would read as an option to git).",
+            "type": "string",
+            "pattern": "^[^-\\s][^\\s]*$"
+        },
+        "conventions": {
+            "description": "Files that state the repository's engineering conventions. Agents measure code against them; the plugin never copies them.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "$ref": "#/$defs/repositoryPath"
+            }
+        },
+        "exclude": {
+            "description": "Paths left out of the inventory, each with the reason (generated, vendored, ...).",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "reason"],
+                "properties": {
+                    "path": {
+                        "description": "A file, a directory or a glob, relative to the repository root.",
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "include": {
+            "description": "Paths (a file, a directory or a glob) that stay in the inventory although a built-in exclusion would leave them out (lockfiles, vendored directories, files marked as generated).",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "$ref": "#/$defs/repositoryPath"
+            }
+        },
+        "technologies": {
+            "description": "Corrections to what the manifests say about which technology a path uses (the names of the plugin's method catalogue, as `refactor-audit methods` lists them). A method of one technology is assigned where the technology is. Later entries are applied after earlier ones.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path"],
+                "minProperties": 2,
+                "properties": {
+                    "path": {
+                        "description": "A file, a directory or a glob, relative to the repository root.",
+                        "$ref": "#/$defs/repositoryPath"
+                    },
+                    "add": {
+                        "description": "Technologies the path uses although no manifest above it declares them.",
+                        "$ref": "#/$defs/technologyNames"
+                    },
+                    "remove": {
+                        "description": "Technologies a manifest declares that the path does not use.",
+                        "$ref": "#/$defs/technologyNames"
+                    }
+                }
+            }
+        },
+        "partition": {
+            "description": "How large one discovery assignment may be. A scope above either limit is divided along its directories.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "maxFiles": {
+                    "description": "Most files in one assignment. Default: 80.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "maxBytes": {
+                    "description": "Most bytes of files in one assignment. Default: 300000.",
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "waveSize": {
+            "description": "How many agents of one stage are started side by side. Default: 4.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+        },
+        "checks": {
+            "description": "The repository's own verification commands. The plugin runs them as given and never starts or stops services.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "impacted": {
+                    "description": "Checks for what a change reaches.",
+                    "$ref": "#/$defs/checkList"
+                },
+                "full": {
+                    "description": "Checks for the whole repository.",
+                    "$ref": "#/$defs/checkList"
+                }
+            }
+        },
+        "models": {
+            "description": "Model and effort per role, passed on every agent call.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "specialist": {
+                    "$ref": "#/$defs/modelChoice"
+                },
+                "reviewer": {
+                    "$ref": "#/$defs/modelChoice"
+                },
+                "architect": {
+                    "$ref": "#/$defs/modelChoice"
+                },
+                "implementer": {
+                    "$ref": "#/$defs/modelChoice"
+                },
+                "verifier": {
+                    "$ref": "#/$defs/modelChoice"
+                }
+            }
+        }
+    },
+    "$defs": {
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        },
+        "technologyNames": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }
+        },
+        "checkList": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                        "description": "Shell command, run from the repository root.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "needsServices": {
+                        "description": "True when the command needs services the operator runs (a local database, a queue). The plugin asks before running it.",
+                        "type": "boolean"
+                    },
+                    "onFailure": {
+                        "description": "What a failure of this command before the audit means. record (default): the audit starts, and the command cannot count as a regression later. block: no audit starts until it passes.",
+                        "enum": ["record", "block"]
+                    }
+                }
+            }
+        },
+        "modelChoice": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["model"],
+            "properties": {
+                "model": {
+                    "description": "A model alias or id that Claude Code accepts.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "effort": {
+                    "enum": ["low", "medium", "high", "xhigh", "max"]
+                }
+            }
+        }
+    }
+}

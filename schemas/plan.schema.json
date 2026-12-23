@@ -1,0 +1,332 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "plan.schema.json",
+    "title": "Refactoring plan",
+    "description": "Initiatives built from accepted findings, and the bounded work packages that carry them out, with what consolidation did to the findings on the way (merged, in conflict, kept apart). Written by the architect only; the operator approves a selection of it by digest.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "auditId",
+        "planVersion",
+        "consolidation",
+        "initiatives",
+        "workPackages",
+        "deferred"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "planVersion": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "consolidation": {
+            "description": "What the architect made of findings that concern the same code, across all assignments. Nothing here is decided silently: a merge names what was merged, a conflict is left to the operator.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["merges", "conflicts", "distinct"],
+            "properties": {
+                "merges": {
+                    "description": "Findings that describe one cause. The plan holds the finding they are merged into; the others are recorded here and nowhere else in the plan.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["into", "findingIds", "reason"],
+                        "properties": {
+                            "into": {
+                                "description": "The accepted finding that stands for the cause.",
+                                "$ref": "#/$defs/id"
+                            },
+                            "findingIds": {
+                                "description": "The accepted findings that restate it.",
+                                "type": "array",
+                                "minItems": 1,
+                                "uniqueItems": true,
+                                "items": {
+                                    "$ref": "#/$defs/id"
+                                }
+                            },
+                            "reason": {
+                                "type": "string",
+                                "minLength": 1
+                            }
+                        }
+                    }
+                },
+                "conflicts": {
+                    "description": "Accepted findings whose recommendations cannot both be carried out. The plan shows each with its options; none of the options is recommended, and at most one can be selected.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "findingIds", "summary", "options"],
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/id"
+                            },
+                            "findingIds": {
+                                "type": "array",
+                                "minItems": 2,
+                                "uniqueItems": true,
+                                "items": {
+                                    "$ref": "#/$defs/id"
+                                }
+                            },
+                            "summary": {
+                                "description": "What the findings disagree on.",
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "options": {
+                                "description": "The ways out, each with what it costs. An option that the plan can carry out names its initiative; one without an initiative (doing nothing, something outside the audit) only describes.",
+                                "type": "array",
+                                "minItems": 2,
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["description"],
+                                    "properties": {
+                                        "description": {
+                                            "type": "string",
+                                            "minLength": 1
+                                        },
+                                        "initiativeId": {
+                                            "$ref": "#/$defs/id"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "distinct": {
+                    "description": "Findings that cite the same code and are neither one cause nor in conflict, with the reason.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["findingIds", "reason"],
+                        "properties": {
+                            "findingIds": {
+                                "type": "array",
+                                "minItems": 2,
+                                "uniqueItems": true,
+                                "items": {
+                                    "$ref": "#/$defs/id"
+                                }
+                            },
+                            "reason": {
+                                "type": "string",
+                                "minLength": 1
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "initiatives": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "title",
+                    "objective",
+                    "findingIds",
+                    "alternatives",
+                    "chosenDesign",
+                    "risks",
+                    "prevention",
+                    "recommended"
+                ],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "objective": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "findingIds": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/id"
+                        }
+                    },
+                    "alternatives": {
+                        "description": "The options weighed, doing nothing among them.",
+                        "type": "array",
+                        "minItems": 2,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["option", "tradeoff"],
+                            "properties": {
+                                "option": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "tradeoff": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            }
+                        }
+                    },
+                    "chosenDesign": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "risks": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "prevention": {
+                        "description": "What would keep the cause from coming back, for the operator to judge; no work package carries it out unless it says so. Empty when nothing is worth its upkeep.",
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["kind", "proposal"],
+                            "properties": {
+                                "kind": {
+                                    "description": "In order of preference: the type system, a deterministic check (a lint rule, an architecture constraint, a compiler option), a shared implementation, a test, documentation, and last an instruction to people or agents.",
+                                    "enum": [
+                                        "type-system",
+                                        "tooling",
+                                        "shared-code",
+                                        "test",
+                                        "documentation",
+                                        "instructions"
+                                    ]
+                                },
+                                "proposal": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            }
+                        }
+                    },
+                    "recommended": {
+                        "type": "boolean",
+                        "description": "True puts the initiative in the plan's recommended group, which is what is put forward when the operator names no selection; false in the optional group."
+                    }
+                }
+            }
+        },
+        "workPackages": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "initiativeId",
+                    "findingIds",
+                    "title",
+                    "paths",
+                    "dependsOn",
+                    "acceptanceCriteria",
+                    "rollback"
+                ],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "initiativeId": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "findingIds": {
+                        "description": "The findings of the initiative that this work package answers. Accepted findings of type refactoring only: a report-only finding is never carried out by a work package.",
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/id"
+                        }
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "paths": {
+                        "description": "The only paths the implementer may change: files, or directories ending in a slash.",
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/repositoryPath"
+                        }
+                    },
+                    "dependsOn": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/id"
+                        }
+                    },
+                    "acceptanceCriteria": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "rollback": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "deferred": {
+            "description": "Accepted findings left out of every initiative, each with the reason.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["findingId", "reason"],
+                "properties": {
+                    "findingId": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        }
+    }
+}

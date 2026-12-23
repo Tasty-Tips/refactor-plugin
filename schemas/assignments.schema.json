@@ -1,0 +1,80 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "assignments.schema.json",
+    "title": "Assignments",
+    "description": "How the inventory is divided among specialists: each assignment is a scope, the methods to apply to it and the one findings file it produces. Written by the plugin's CLI.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schemaVersion", "auditId", "baseCommit", "assignments"],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "baseCommit": {
+            "$ref": "#/$defs/commit"
+        },
+        "assignments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "role", "kind", "methods", "scope", "artifact"],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "role": {
+                        "enum": ["quality-specialist", "domain-specialist"]
+                    },
+                    "kind": {
+                        "enum": ["horizontal", "vertical"]
+                    },
+                    "methods": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/id"
+                        }
+                    },
+                    "scope": {
+                        "description": "Files and directories; '.' is every file of the inventory.",
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/repositoryPath"
+                        }
+                    },
+                    "artifact": {
+                        "description": "The findings file this assignment produces.",
+                        "$ref": "#/$defs/repositoryPath"
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        },
+        "commit": {
+            "description": "A full git commit id.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
+        }
+    }
+}

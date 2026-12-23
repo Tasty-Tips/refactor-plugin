@@ -1,0 +1,111 @@
+{
+    "generator": "ajv@8.20.0",
+    "schemas": {
+        "approval": {
+            "schema": "schemas/approval.schema.json",
+            "schemaSha256": "f36e92812f439bf6f6f142284c28f6d376a5ee850af4fe672591fbb473f976db",
+            "validator": "scripts/validators/approval.validate.mjs",
+            "validatorSha256": "d9738cc0385ffb06cda262e804a8f5c2942b0dcd6143cc9754d6fe554d9e2f87"
+        },
+        "assignments": {
+            "schema": "schemas/assignments.schema.json",
+            "schemaSha256": "050c549de21be6c0417ac6ff8ebc13812d8488847e7c58d14c3aa9856c49825d",
+            "validator": "scripts/validators/assignments.validate.mjs",
+            "validatorSha256": "bf099c5b2e18e47d1fab82ae0c8ea0cf6bfbd4ff4f0f1a5e20cf084bc00d3802"
+        },
+        "audit-state": {
+            "schema": "schemas/audit-state.schema.json",
+            "schemaSha256": "eed2e29eb1b2ba323267eaae1998b7a1ae197e6bb3602b732849d90fe99ca6cb",
+            "validator": "scripts/validators/audit-state.validate.mjs",
+            "validatorSha256": "cbd678564b4f7b293d009aebdd0b2aeac078f71f7d1e779a29f8e32d8752331d"
+        },
+        "backlog": {
+            "schema": "schemas/backlog.schema.json",
+            "schemaSha256": "e7ca264ea1654447e05d0fbe9988a186791dd87f18173cc15aabed38c0fd02aa",
+            "validator": "scripts/validators/backlog.validate.mjs",
+            "validatorSha256": "c821705fcf95d3849c1412c7c7fd38488f42b4300dbbe6a1dadd18a9f30becb1"
+        },
+        "coverage": {
+            "schema": "schemas/coverage.schema.json",
+            "schemaSha256": "e71e90dd290b3bd8027c21d63874ada628f3d3416845cc3f5d598b48428c9d4c",
+            "validator": "scripts/validators/coverage.validate.mjs",
+            "validatorSha256": "d340247d1b9606e31942ed561aab677ffee771ea8e5834f0532c218c01bcac67"
+        },
+        "decisions": {
+            "schema": "schemas/decisions.schema.json",
+            "schemaSha256": "cc4ad5f41976a75d914092bb1c1ba9de976f3193da69890574eac4ae2903b54b",
+            "validator": "scripts/validators/decisions.validate.mjs",
+            "validatorSha256": "8da14f4ae62a6d961ebb225a3c50e0fb69e6c218410d26667b48bcaac9d659d4"
+        },
+        "file-request": {
+            "schema": "schemas/file-request.schema.json",
+            "schemaSha256": "ab9f4d758b88ba9b2ae866aa67973e5c6f21255051b2ef31a1203136d5d8e891",
+            "validator": "scripts/validators/file-request.validate.mjs",
+            "validatorSha256": "2038c327c23010bcab187ed565c9e1456c8a24cb073df73502278485263ad0dd"
+        },
+        "findings": {
+            "schema": "schemas/findings.schema.json",
+            "schemaSha256": "1ebca509a0105e16c76b79dc7d59ced41a0a57ca801cfc4663920a5502e13115",
+            "validator": "scripts/validators/findings.validate.mjs",
+            "validatorSha256": "31c56dc53b9b44fb4de1e1be455eb3c92e89062b928e977a8221d2f1b928b358"
+        },
+        "inventory": {
+            "schema": "schemas/inventory.schema.json",
+            "schemaSha256": "2ca2da51db8ba527b9c07fffc3291c290dcbb84aa9d42f8674488004d6babfb1",
+            "validator": "scripts/validators/inventory.validate.mjs",
+            "validatorSha256": "73ec15fb6006d6738e2fa7111e47dfeb2345c677e3cdd210c69f77e10b4e4a99"
+        },
+        "method-catalogue": {
+            "schema": "schemas/method-catalogue.schema.json",
+            "schemaSha256": "391aab0a0b98bcf58261728db363d67e45c1ef55f7165c346e59319cfa070277",
+            "validator": "scripts/validators/method-catalogue.validate.mjs",
+            "validatorSha256": "8ca278991c7ab731215de607da9c2ef6243965cae1d8bb76204a9bb08e8dd304"
+        },
+        "plan": {
+            "schema": "schemas/plan.schema.json",
+            "schemaSha256": "1b250ca7f59beffd66c4b6228b516d5c5eb984cbc67f594ffaf920a9d1d89142",
+            "validator": "scripts/validators/plan.validate.mjs",
+            "validatorSha256": "2f9702132e410d9d60fb44da9db62499ffd4e402027a8f534479614cfa5cc203"
+        },
+        "preflight": {
+            "schema": "schemas/preflight.schema.json",
+            "schemaSha256": "034bcc4761b4633428eb88014d4f654128310274013c1ce1d6e2458bad64c9ae",
+            "validator": "scripts/validators/preflight.validate.mjs",
+            "validatorSha256": "392bf82bf65d51738ae5ac7e45b612c35178bb891c0c8aa33f1c36470d161135"
+        },
+        "project-config": {
+            "schema": "schemas/project-config.schema.json",
+            "schemaSha256": "4e2931159103edb77a35b2f3b5539456e8d01756066ea6420e2f27dd670324c8",
+            "validator": "scripts/validators/project-config.validate.mjs",
+            "validatorSha256": "beb1c8ec8b629961a7f9eac3676043e6e9dc8ced5f166e54f9a0c06c7430bd06"
+        },
+        "read-log-entry": {
+            "schema": "schemas/read-log-entry.schema.json",
+            "schemaSha256": "72b5a5cd3bba3b774a378d019af5ada3b3b69472a95d08d10db96a1cdb7f39f2",
+            "validator": "scripts/validators/read-log-entry.validate.mjs",
+            "validatorSha256": "7d65e2228461434f9ba872e682b58a362d54f806ae562da85e7987738bec480b"
+        },
+        "review": {
+            "schema": "schemas/review.schema.json",
+            "schemaSha256": "57e61c65467a5eb8b1d8bbbe0fc4e4e1cbf2a49eb0b9c4ee16c592cd0e884ac9",
+            "validator": "scripts/validators/review.validate.mjs",
+            "validatorSha256": "69dd5461ef03264e120e65acfe3b3585c06dfbac13b6e2421714b32ebaaeffd1"
+        },
+        "session-marker": {
+            "schema": "schemas/session-marker.schema.json",
+            "schemaSha256": "c4d881159aa2bfbd060f5f0ab2ba6a2c19ab8a2b06d17e9d0564cd84c40d9104",
+            "validator": "scripts/validators/session-marker.validate.mjs",
+            "validatorSha256": "fe2ba4a01d7aa1625bf8b585f6521b32b97d6b04da2398ff18b0bde2931795cf"
+        },
+        "verification": {
+            "schema": "schemas/verification.schema.json",
+            "schemaSha256": "f3196419e7bce8fe8ac2a7c0008a8db47e6b9428fa2fad980b5cdc6d7e33f5eb",
+            "validator": "scripts/validators/verification.validate.mjs",
+            "validatorSha256": "549ebd73a539e3b23e9a46aedcc8cd6a8c156cda32c7891664f86b5eb8057490"
+        }
+    },
+    "runtime": {
+        "scripts/validators/runtime/equal.mjs": "f5c287a29a46be04126600c15f8c93826de7f0f248950f54430474e936d2ce4c",
+        "scripts/validators/runtime/ucs2length.mjs": "9eaaf2c1541ef542025e3f1e235d2aaf9f3b71a80208ffe858410c0256d920b9"
+    }
+}
