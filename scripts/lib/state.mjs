@@ -120,6 +120,12 @@ export function stateProblems(state) {
                 `work package ${entry.id}: a failed change and what failed it go together`
             );
     }
+    const ahead = (state.ahead ?? []).map(({ id }) => id);
+    for (const id of ahead)
+        if (ids.includes(id) || ahead.indexOf(id) !== ahead.lastIndexOf(id))
+            problems.push(`work package ${id} is implemented ahead and recorded elsewhere as well`);
+    if (ahead.length > 0 && !["implementation", "verification"].includes(stage))
+        problems.push(`work packages are implemented ahead at stage ${stage}`);
     if (at(stage) < at("implementation") && workPackages.length > 0)
         problems.push(`work packages are recorded at stage ${stage}, before any was approved`);
     if (at(stage) < at("approval") && state.selection)

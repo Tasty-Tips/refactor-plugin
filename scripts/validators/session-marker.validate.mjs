@@ -2,8 +2,8 @@
 "use strict";
 export const validate = validate42;
 export default validate42;
-const schema164 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"session-marker.schema.json","title":"Session marker","description":"Left by the plugin's prompt hook when a session runs one of the plugin's commands: proof that the hooks were on in that session. Lives outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","sessionId","pluginVersion","at"],"properties":{"schemaVersion":{"const":1},"sessionId":{"type":"string","pattern":"^[A-Za-z0-9_-]{8,128}$"},"pluginVersion":{"type":"string","pattern":"^\\d+\\.\\d+\\.\\d+$"},"at":{"type":"string","minLength":1}}};
-const pattern128 = new RegExp("^[A-Za-z0-9_-]{8,128}$", "u");
+const schema168 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"session-marker.schema.json","title":"Session marker","description":"Left by the plugin's prompt hook when a session runs one of the plugin's commands: proof that the hooks were on in that session. Lives outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","sessionId","pluginVersion","at"],"properties":{"schemaVersion":{"const":1},"sessionId":{"type":"string","pattern":"^[A-Za-z0-9_-]{8,128}$"},"pluginVersion":{"type":"string","pattern":"^\\d+\\.\\d+\\.\\d+$"},"at":{"type":"string","minLength":1}}};
+const pattern132 = new RegExp("^[A-Za-z0-9_-]{8,128}$", "u");
 const pattern20 = new RegExp("^\\d+\\.\\d+\\.\\d+$", "u");
 import func2 from "./runtime/ucs2length.mjs";
 
@@ -86,7 +86,7 @@ errors++;
 if(data.sessionId !== undefined){
 let data1 = data.sessionId;
 if(typeof data1 === "string"){
-if(!pattern128.test(data1)){
+if(!pattern132.test(data1)){
 const err6 = {instancePath:instancePath+"/sessionId",schemaPath:"#/properties/sessionId/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{8,128}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{8,128}$"+"\""};
 if(vErrors === null){
 vErrors = [err6];

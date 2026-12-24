@@ -2,7 +2,22 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
-## 0.3.0 (unreleased)
+## 0.4.0 (2026-12-24)
+
+Work packages implemented side by side, off by default.
+
+- `parallelPackages` in the project config (1 to 4): implementers work ahead, each in a git
+  worktree of its own. Checks, verification and commits stay one at a time, in the audit's
+  own working tree. A package starts only when its dependencies are committed and no
+  unfinished package before it touches its files.
+- The hooks bind an implementer to its worktree and its work package's paths. A change they
+  did not see it make is not taken over.
+- New commands `package ahead` and `package wait`, a sixth hook (`SubagentStop`), and the
+  optional fields `ahead`, `notAhead` and `landing` in `state.json`.
+
+Upgrading: finish or give up any open audit first.
+
+## 0.3.0 (2026-12-24)
 
 Faster work packages. Nothing about who decides, verifies or commits has changed.
 

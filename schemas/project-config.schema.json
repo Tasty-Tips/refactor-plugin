@@ -110,6 +110,12 @@
             "minimum": 1,
             "maximum": 20
         },
+        "parallelPackages": {
+            "description": "How many approved work packages are implemented side by side, each in a git worktree of its own outside the repository. Checks, verification and commits stay one at a time. Default: 1, no worktrees.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+        },
         "checks": {
             "description": "The repository's own verification commands. The plugin runs them as given and never starts or stops services.",
             "type": "object",

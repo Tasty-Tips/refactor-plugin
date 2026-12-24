@@ -44,6 +44,18 @@
                 ]
             }
         ],
+        "SubagentStop": [
+            {
+                "matcher": "refactor:refactoring-implementer",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/hook.mjs\" agent-end",
+                        "timeout": 10
+                    }
+                ]
+            }
+        ],
         "UserPromptSubmit": [
             {
                 "hooks": [

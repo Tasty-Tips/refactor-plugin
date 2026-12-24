@@ -42,6 +42,11 @@ The audit as it stands:
       them (not in the background). Agents of one stage must not learn of each other: never
       pass one agent's output or path to another. A large stage is listed a wave at a time:
       start only the agents the status lists; the next status lists the next wave.
+      An agent marked `background` implements a work package ahead: start it in the background
+      (`run_in_background` where the tool has it), do not wait for it, and go straight on to
+      the other steps. It is listed once. When it ends you need do nothing: `cli package wait`,
+      which the status names when there is nothing else to do, waits for it. Run that command
+      as often as it is named; it is no failed attempt.
     - `note:` Tell the user, unless it only says that more agents wait for the next wave.
       A `note:` line in a command's own output (the inventory's, on a path of the config
       that matches nothing or an audit that is too large) is for the user as well: pass

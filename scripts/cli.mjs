@@ -22,6 +22,9 @@
  *                                        record what it decides, marked as delegated
  *   package evidence <file>              keep the output of a run done outside the CLI (a .txt or
  *                                        .log file outside the repository) for the verifier
+ *   package ahead                        with `parallelPackages`: worktrees for the work packages
+ *                                        that can be implemented side by side now
+ *   package wait                         until one of them is implemented (9 minutes at most)
  *   package start|check|settle|drop      one approved work package: pick it; carry out its file
  *                                        request and check it; settle it by its verification
  *                                        (commit on a pass, back to implementation otherwise);
@@ -78,6 +81,7 @@ import {
     unmatchedPatterns,
     unusedMethods,
 } from "./lib/inventory.mjs";
+import { beginAhead, waitForLane } from "./lib/ahead.mjs";
 import { advanceAudit, writeCoverage, writeSummary } from "./lib/outputs.mjs";
 import {
     checkPackage,
@@ -145,6 +149,9 @@ const USAGE = `Usage: refactor-audit <command>
   advance                              Move the audit to its next stage; the last one closes it
   decide                               Record what an autonomous audit's decision agent decided
   package evidence <file>              Keep the output of a run done outside the CLI
+  package ahead                        With parallelPackages in the config: begin the work
+                                       packages that can be implemented side by side now
+  package wait                         Until one of them is implemented (9 minutes at most)
   package start|check|settle|drop      Work through one approved work package: settle commits it
                                        on a verifier's pass and sends it back otherwise; drop
                                        sets aside what was given up
@@ -180,6 +187,8 @@ const CHANGING = new Set([
  * are the operator's moments, and `report`, whose checks take as long as all others together.
  */
 const UNATTENDED = new Set([
+    "package ahead",
+    "package wait",
     "inventory",
     "evidence",
     "advance",
@@ -320,7 +329,9 @@ function printSteps(steps, io, { session } = {}, context) {
             io.out(`  run: ${self()} ${step.run}${suffix}${goesOn(step) ? " --continue" : ""}`);
         else if (step.note) io.out(`  note: ${step.note}`);
         else {
-            io.out(`  agent: ${step.agent} | model: ${step.model} | effort: ${step.effort}`);
+            io.out(
+                `  agent: ${step.agent} | model: ${step.model} | effort: ${step.effort}${step.ahead ? " | background" : ""}`
+            );
             io.out("  brief: <<<");
             const prompt = running ? briefPrompt(context, step) : step.prompt;
             for (const line of prompt.split("\n")) io.out(`  ${line}`);
@@ -495,14 +506,22 @@ async function runStatus(cwd, io, options) {
         ];
     }
     printSteps(steps, io, options, seen === "seen" ? context : undefined);
+    // Named once: the next status does not start the same agent again
+    const named =
+        seen === "seen" ? steps.flatMap(({ agent, ahead }) => (agent && ahead) || []) : [];
+    if (named.length > 0) {
+        const issuedAt = (options.now ?? new Date()).toISOString();
+        for (const lane of state.ahead) if (named.includes(lane.id)) lane.issuedAt = issuedAt;
+        await saveState(context);
+    }
     return EXIT_OK;
 }
 
 /**
  * Carries out the steps that need nobody, up to the next agent, decision or refusal, and
  * prints the status. Every step is the command of its own name, with its own gate: this only
- * saves the caller from asking for them one by one. At most one check, since a caller waits
- * for it.
+ * saves the caller from asking for them one by one. At most one check and one
+ * wait for an agent, since a caller waits for them.
  *
  * @param {string} cwd
  * @param {Output} io
@@ -512,6 +531,8 @@ async function runStatus(cwd, io, options) {
  */
 async function goOn(cwd, io, options, { checked }) {
     let code = EXIT_OK;
+    let waited = false;
+    const began = Date.now();
     for (let n = 0; n < MAX_UNATTENDED && code === EXIT_OK; n += 1) {
         const context = await requireContext(cwd);
         if (!context.audit) break;
@@ -525,8 +546,13 @@ async function goOn(cwd, io, options, { checked }) {
         const step = steps.find(({ note }) => !note);
         if (!step?.run || !UNATTENDED.has(step.run)) break;
         if (step.run === "package check") {
-            if (checked) break;
+            // The caller's shell ends a command after ten minutes: no checks after a long wait
+            if (checked || Date.now() - began > 4 * 60_000) break;
             checked = true;
+        }
+        if (step.run === "package wait") {
+            if (waited || checked) break;
+            waited = true;
         }
         const [name, ...args] = step.run.split(" ");
         try {
@@ -1126,9 +1152,19 @@ const COMMANDS = {
         const { flags, rest } = parseArgs(args);
         const context = await requireAudit(cwd);
         const settings = { ...options, withServices: flags["--with-services"] };
-        if (rest[0] === "start")
-            io.out(`active work package: ${await startPackage(context, settings)}`);
-        else if (rest[0] === "check") {
+        if (rest[0] === "start") {
+            const { id, landed, lost } = await startPackage(context, settings);
+            if (lost) io.out(`not taken over: what was done ahead for ${id} (${plain(lost)})`);
+            if (landed) io.out(`taken over: ${id}, implemented ahead`);
+            io.out(`active work package: ${id}`);
+        } else if (rest[0] === "ahead") {
+            const { begun, lost } = await beginAhead(context, settings);
+            if (lost.length > 0) io.out(`given up: the agents at work on ${lost.join(", ")}`);
+            io.out(`implemented ahead from here: ${begun.join(", ") || "nothing more"}`);
+        } else if (rest[0] === "wait") {
+            const finished = await waitForLane(context, settings);
+            io.out(`implemented ahead: ${finished.join(", ") || "none has finished yet"}`);
+        } else if (rest[0] === "check") {
             const { id, diffHash, files, criteria } = await checkPackage(context, settings);
             for (const line of files) io.out(`file request: ${plain(line)}`);
             io.out(

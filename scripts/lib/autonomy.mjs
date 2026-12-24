@@ -54,7 +54,12 @@ export async function supervise(context, inspected, { now = new Date() } = {}) {
     };
     const why = inspected.problems.slice(0, 5).join("; ");
     if (inspected.stop) return stop(inspected.stop.code, inspected.stop.reason);
-    const steps = actionable(inspected.steps);
+    // Agents that work ahead are counted by their lanes: a lane is lost twice at most
+    const steps = actionable(inspected.steps).filter(({ ahead }) => !ahead);
+    if (steps.length === 0 && inspected.steps.some(({ ahead }) => ahead)) {
+        await saveState(context);
+        return { steps: inspected.steps };
+    }
     if (steps.length === 0) return stop("blocked", why || "the audit names no next step");
 
     const issued = steps.map((step) => {

@@ -193,7 +193,7 @@ test("every hook command runs a file of the plugin, and the guards fail closed",
     const commands = Object.values(hooks).flatMap((groups) =>
         groups.flatMap((group) => group.hooks.map((hook) => ({ ...hook, matcher: group.matcher })))
     );
-    assert.equal(commands.length, 5);
+    assert.equal(commands.length, 6);
     for (const { command } of commands) {
         const script = /"\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)"/.exec(command);
         assert.ok(script && existsSync(join(PLUGIN_ROOT, script[1])), command);
@@ -205,6 +205,8 @@ test("every hook command runs a file of the plugin, and the guards fail closed",
     const search = commands.find(({ command }) => command.includes("search-guard"));
     assert.match(search.command, /\|\| exit 2$/, "a crash of the guard blocks the search");
     assert.deepEqual(search.matcher.split("|"), ["Grep", "Glob"]);
+    const end = commands.find(({ command }) => command.includes("agent-end"));
+    assert.equal(end.matcher, "refactor:refactoring-implementer");
     const log = commands.find(({ command }) => command.includes("read-log"));
     for (const tool of ["Read", "Grep", "Glob", "Write", "Edit", "MultiEdit", "NotebookEdit"])
         assert.ok(log.matcher.split("|").includes(tool), tool);

@@ -12,6 +12,7 @@ import { existsSync, lstatSync, readFileSync, renameSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 
 import { approvalProblems, outside, some } from "./approval.mjs";
+import { discardLane, land, survey, takeLane } from "./ahead.mjs";
 import { regressions, runChecks } from "./checks.mjs";
 import {
     changeHash,
@@ -103,16 +104,24 @@ function activePackage(context, workPackages) {
 }
 
 /**
- * Makes the next approved work package the active one. Running it again changes nothing.
+ * Makes the next approved work package the active one. Running it again changes nothing. One
+ * that was implemented ahead comes first, and its files are copied into the working tree.
  *
  * @param {import("./project.mjs").AuditContext} context
- * @param {{ home?: string }} [options]
- * @returns {Promise<string>} The active work package's id.
+ * @param {{ home?: string, session?: string, now?: Date }} [options]
+ * @returns {Promise<{ id: string, landed?: true, lost?: string }>} The active work package's
+ *   id; `landed` when it was implemented ahead, `lost` why such a change was not taken over.
  */
-export async function startPackage(context, { home, now = new Date() } = {}) {
+export async function startPackage(context, { home, session, now = new Date() } = {}) {
     const { workPackages } = await approved(context, home, "implementation");
     const { state } = context;
-    if (state.activeWorkPackage) return activePackage(context, workPackages).active.id;
+    const landed = async () => {
+        const { active, entry } = activePackage(context, workPackages);
+        if (!entry.landing) return { id: active.id };
+        const lost = await land(context, active, entry);
+        return { id: active.id, ...(lost ? { lost } : { landed: true }) };
+    };
+    if (state.activeWorkPackage) return landed();
     const status = (id) => packageEntry(state, id)?.status;
     const verified = (id) => status(id) === "verified";
     const dropped = droppedPackages(workPackages, await decided(context, home), state);
@@ -130,14 +139,22 @@ export async function startPackage(context, { home, now = new Date() } = {}) {
             `the working tree holds changes no work package made (${some(dirty)}): commit them on another branch or revert them before the next work package starts`,
         ]);
     }
-    const next = workPackages.find(
-        (wp) => !verified(wp.id) && !dropped.has(wp.id) && wp.dependsOn.every(verified)
-    );
+    if (await takeLane(context, { home, session, now })) return landed();
+    const lanes = await survey(context, { home, session, now });
+    if (lanes && !lanes.here && lanes.lanes.length + lanes.open.length > 0)
+        throw new Problems([
+            "every work package that can be begun is implemented ahead, and none has finished",
+        ]);
+    const next =
+        lanes?.here ??
+        workPackages.find(
+            (wp) => !verified(wp.id) && !dropped.has(wp.id) && wp.dependsOn.every(verified)
+        );
     if (!next) throw new Problems(["every approved work package is verified or dropped"]);
     state.workPackages.push({ id: next.id, status: "active", startedAt: now.toISOString() });
     state.activeWorkPackage = next.id;
     await saveState(context);
-    return next.id;
+    return { id: next.id };
 }
 
 /**
@@ -503,7 +520,10 @@ export async function dropPackages(context, { home, now = new Date() } = {}) {
             entry.dropped = record;
             state.activeWorkPackage = null;
             if (state.stage === "verification") moveTo(context, "implementation", now);
-        } else state.workPackages.push({ id, status: "dropped", dropped: record });
+        } else {
+            discardLane(context, id);
+            state.workPackages.push({ id, status: "dropped", dropped: record });
+        }
         // After each one: a run that dies leaves a state that fits the working tree
         await saveState(context);
         done.push({ id, reason, undone, left, kept });

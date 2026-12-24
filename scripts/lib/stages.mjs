@@ -9,6 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { laneBrief, survey } from "./ahead.mjs";
 import { approvalProblems, outside, readPlan, some } from "./approval.mjs";
 import { fingerprintOf, readBacklog } from "./backlog.mjs";
 import { regressions } from "./checks.mjs";
@@ -706,14 +707,83 @@ export async function loadVerification(
 }
 
 /**
+ * The implementer's brief for one work package.
+ *
+ * @param {import("./project.mjs").AuditContext} context
+ * @param {any} active The work package.
+ * @param {any} initiative
+ * @param {string[]} extra What an earlier attempt left to be done.
+ * @param {any} [lane] Set when it is implemented ahead, in this lane.
+ */
+function implementerStep(context, active, initiative, extra, lane) {
+    const { root, audit } = context;
+    const at = (rel) => (lane ? join(root, rel) : rel);
+    return agentStep(context, "refactoring-implementer", [
+        `Audit ${audit.id}, work package ${active.id}: ${active.title}`,
+        `Repository root: ${lane ? lane.path : root}`,
+        ...(lane
+            ? [
+                  `That is a worktree of your own, with nothing installed. Other work packages are worked on at the same time elsewhere, ${root} among them: read, search and edit under your own root only, always by absolute path (a search without a path starts elsewhere and is refused). Only the audit's files named below are read, and your file request is written, where they are.`,
+              ]
+            : []),
+        `Initiative ${initiative.id} (${initiative.title}). Design: ${initiative.chosenDesign}`,
+        `You may change only: ${active.paths.join(", ")}. Every other edit is refused.`,
+        `Acceptance criteria:`,
+        ...active.acceptanceCriteria.map((c) => `- ${c}`),
+        `The plan is ${at(`${audit.rel}/plan.json`)}; the findings behind this work package: ${active.findingIds.join(", ")} in ${at(`${audit.rel}/discoveries/`)}.`,
+        `You cannot delete or move a file yourself. To have files deleted or moved, write ${join(root, requestFile(audit, active.id))} in the format of ${schemaPath("file-request")}, with auditId "${audit.id}" and workPackageId "${active.id}": the orchestrator carries it out after you, inside your paths only. Edit a file before you ask for it to be moved, and never empty a file instead of asking for its deletion. A request names files git tracks or files you wrote in this work package, never a symbolic link or a file git ignores. To withdraw a request that was not accepted, write it again with an empty "operations" list.`,
+        `The commit gets the subject "${commitMessage(audit, active)}". Only when a criterion asks the commit message to say more, put that text in "commitBody" of the same request ("operations" may be empty): facts about this change in short lines, no trailers.`,
+        ...extra,
+        `You have no shell: the orchestrator runs the checks after you. Finish with the list of files you changed.`,
+    ]);
+}
+
+/**
+ * Adds what the lanes call for (`ahead.mjs`) to the steps of the active work package: lanes to
+ * begin, agents to start in them, a finished one to take over or wait for. Such steps are
+ * marked `ahead`: the audit's own next step does not wait for their agents.
+ */
+async function withLanes(context, inspected, options) {
+    const { state } = context;
+    if (inspected.stop) return inspected;
+    const lanes = await survey(context, options);
+    if (!lanes) return inspected;
+    const own = inspected.steps.filter(({ run }) => run !== "package start");
+    const starting = own.length < inspected.steps.length;
+    const at = (standing) => lanes.lanes.filter((entry) => entry.standing === standing);
+    const steps = [];
+    if (lanes.open.length > 0 || at("lost").length > 0)
+        steps.push({ run: "package ahead", ahead: "begin" });
+    for (const { lane, workPackage } of at("new")) {
+        const initiative = lanes.plan.initiatives.find((i) => i.id === workPackage.initiativeId);
+        steps.push({
+            ...implementerStep(context, workPackage, initiative, [], lane),
+            ahead: lane.id,
+            file: laneBrief(lane),
+        });
+    }
+    // A step of the plan's order only when there is something to start: a lane that has
+    // finished, or a work package that is done in the audit's own tree
+    if (starting && (state.activeWorkPackage || at("finished").length > 0 || lanes.here))
+        steps.push({ run: "package start" });
+    else if (starting && lanes.lanes.length > 0) steps.push({ run: "package wait", ahead: "wait" });
+    else if (starting && lanes.open.length === 0) steps.push({ run: "package start" });
+    return { ...inspected, steps: [...steps, ...own] };
+}
+
+/**
  * @param {import("./project.mjs").AuditContext} context An open audit.
- * @param {{ home?: string }} [options]
+ * @param {{ home?: string, session?: string, now?: Date }} [options]
  * @returns {Promise<{ problems: string[], steps: Step[], next: string, grant: any, stop?: { code: string, reason: string } }>}
  *   What blocks the current stage's gate, what to do about it, and the stage `advance` would
  *   move to. `grant` is the operator's grant of autonomous mode; `stop` is set when an audit
  *   that runs under one cannot go on without the operator.
  */
-export async function inspect(context, { home } = {}) {
+export async function inspect(context, options = {}) {
+    return withLanes(context, await inspectStage(context, options), options);
+}
+
+async function inspectStage(context, { home } = {}) {
     const { root, audit, state } = context;
     const { stage } = state;
     const problems = await commonProblems(context);
@@ -1046,7 +1116,10 @@ export async function inspect(context, { home } = {}) {
             problems.push(
                 `the active work package ${state.activeWorkPackage} is not an approved one`
             );
-        if (!state.activeWorkPackage) {
+        if (active && entry?.landing) {
+            problems.push(`the files of work package ${active.id} are not taken over yet`);
+            steps.push({ run: "package start" });
+        } else if (!state.activeWorkPackage) {
             // Every approved work package is verified, or was given up by the operator
             if (pending.length === 0 && approval.problems.length === 0) return result("close");
             problems.push("no work package is active");
@@ -1130,16 +1203,7 @@ export async function inspect(context, { home } = {}) {
                     (i) => i.id === active.initiativeId
                 );
                 steps.push(
-                    agentStep(context, "refactoring-implementer", [
-                        `Audit ${audit.id}, work package ${active.id}: ${active.title}`,
-                        `Repository root: ${root}`,
-                        `Initiative ${initiative.id} (${initiative.title}). Design: ${initiative.chosenDesign}`,
-                        `You may change only: ${active.paths.join(", ")}. Every other edit is refused.`,
-                        `Acceptance criteria:`,
-                        ...active.acceptanceCriteria.map((c) => `- ${c}`),
-                        `The plan is ${audit.rel}/plan.json; the findings behind this work package: ${active.findingIds.join(", ")} in ${audit.rel}/discoveries/.`,
-                        `You cannot delete or move a file yourself. To have files deleted or moved, write ${join(root, requestFile(audit, active.id))} in the format of ${schemaPath("file-request")}, with auditId "${audit.id}" and workPackageId "${active.id}": the orchestrator carries it out after you, inside your paths only. Edit a file before you ask for it to be moved, and never empty a file instead of asking for its deletion. A request names files git tracks or files you wrote in this work package, never a symbolic link or a file git ignores. To withdraw a request that was not accepted, write it again with an empty "operations" list.`,
-                        `The commit gets the subject "${commitMessage(audit, active)}". Only when a criterion asks the commit message to say more, put that text in "commitBody" of the same request ("operations" may be empty): facts about this change in short lines, no trailers.`,
+                    implementerStep(context, active, initiative, [
                         ...(failed
                             ? [
                                   ...(autonomous && entry.retry?.failure === failures
@@ -1154,7 +1218,6 @@ export async function inspect(context, { home } = {}) {
                                   ...request.problems.map((p) => `- ${p}`),
                               ]
                             : []),
-                        `You have no shell: the orchestrator runs the checks after you. Finish with the list of files you changed.`,
                     ]),
                     { run: "package check" }
                 );

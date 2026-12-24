@@ -267,6 +267,25 @@
                                 "maxLength": 2000
                             }
                         }
+                    },
+                    "landing": {
+                        "description": "Implemented ahead, in a worktree of its own: where the files are copied from. Gone once they have been.",
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["path", "base", "attempt"],
+                        "properties": {
+                            "path": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "base": {
+                                "$ref": "#/$defs/commit"
+                            },
+                            "attempt": {
+                                "type": "integer",
+                                "minimum": 1
+                            }
+                        }
                     }
                 }
             }
@@ -280,6 +299,53 @@
                     "type": "null"
                 }
             ]
+        },
+        "ahead": {
+            "description": "Work packages that are implemented ahead, each in a worktree of its own (parallelPackages in the project config). One leaves this list when it becomes the active one.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "path", "base", "attempt", "startedAt"],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "path": {
+                        "description": "The worktree, outside the repository.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "base": {
+                        "$ref": "#/$defs/commit"
+                    },
+                    "attempt": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "startedAt": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "session": {
+                        "description": "The session whose agent works on it.",
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "issuedAt": {
+                        "description": "When the status named its agent to the session.",
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "notAhead": {
+            "description": "Work packages that are no longer tried ahead, after attempts that were lost.",
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/id"
+            }
         },
         "closing": {
             "description": "The checks run when the audit closes, compared with the baseline.",
