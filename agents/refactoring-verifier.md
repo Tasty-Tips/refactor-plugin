@@ -22,6 +22,10 @@ a wrong `pass` puts a regression into the history, a `fail` only costs another r
 - In `equivalence`, say why observable behaviour is unchanged, or what changed. Anything
   the diff does beyond the work package (other clean-ups, changed tests, weakened checks)
   is a `fail`.
+- `regressions`, `lostTests` and `doubts` are asked for in an autonomous audit (the brief says
+  so), where nobody reads your record before it takes effect. A regression, a test lost
+  without a named surviving one and a doubt in one of the sensitive areas are each a `fail`.
+  Open the surviving test before you name it: it must assert the same guarantee.
 - `outcome` is `pass` only when every criterion is met and nothing above speaks against it;
   `blocked` when you cannot judge, with the reason in `caveats`.
 

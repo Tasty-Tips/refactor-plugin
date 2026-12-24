@@ -36,7 +36,7 @@ const skillNames = readdirSync(join(PLUGIN_ROOT, "skills"));
 const evalText = (name, file) => readFileSync(join(PLUGIN_ROOT, "evals", name, file), "utf8");
 
 test("no agent has a shell or can start another agent", () => {
-    assert.equal(agentFiles.length, 6);
+    assert.equal(agentFiles.length, 7);
     for (const name of agentFiles) {
         const { tools, name: agentName } = frontmatter(join(PLUGIN_ROOT, "agents", name));
         assert.equal(`${agentName}.md`, name);
@@ -58,6 +58,7 @@ test("every skill can be started by the user only", () => {
         "improve-practices",
         "overrule",
         "retrospective",
+        "revoke",
         "status",
     ]);
     for (const name of skillNames) {

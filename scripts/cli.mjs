@@ -7,7 +7,7 @@
  *   validate <file> [--schema <name>]    check a JSON document against one of the schemas
  *   status                               version, project config, the open audit: what blocks
  *                                        its stage and what to do next
- *   preflight [--id <id>] [--method <name>] [scope...]
+ *   preflight [--autonomous] [--id <id>] [--method <name>] [scope...]
  *                                        start an audit: clean tree, base commit, runtime, tools,
  *                                        baseline checks, branches in flight. With --method, an
  *                                        analysis: that one method, discovery only
@@ -18,13 +18,14 @@
  *   digest [--select <ids>]              put a selection of the plan forward and print its digest
  *   advance                              move to the next stage, if the current one's gate holds;
  *                                        the last one closes the audit and commits its folder
- *   package evidence <file>             keep the output of a run done outside the CLI for the verifier
- *   package evidence <file>             Keep the saved output of a run you did yourself (a .txt or
-                                      .log file outside the repository) for the verifier
-  package start|check|settle|drop      one approved work package: pick it; carry out its file
+ *   decide                               autonomous audits: check the decision agent's file and
+ *                                        record what it decides, marked as delegated
+ *   package evidence <file>              keep the output of a run done outside the CLI (a .txt or
+ *                                        .log file outside the repository) for the verifier
+ *   package start|check|settle|drop      one approved work package: pick it; carry out its file
  *                                        request and check it; settle it by its verification
  *                                        (commit on a pass, back to implementation otherwise);
- *                                        set aside what the operator dropped
+ *                                        set aside what was given up
  *   report                               run the closing checks and generate the report
  *   backlog                              what the audits of this repository have found so far
  *   methods                              the methods of the plugin: what `preflight --method` takes
@@ -45,9 +46,11 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { approvalProblems, readPlan, some } from "./lib/approval.mjs";
+import { supervise } from "./lib/autonomy.mjs";
 import { OPEN_STATUSES, backlogPath, readBacklog } from "./lib/backlog.mjs";
 import { plain } from "./lib/markdown.mjs";
 import { runChecks } from "./lib/checks.mjs";
+import { decideByDelegation } from "./lib/delegate.mjs";
 import { serveEvidence, writeReconnaissance } from "./lib/evidence.mjs";
 import {
     changedPaths,
@@ -58,6 +61,7 @@ import {
     headCommit,
     trackedFiles,
 } from "./lib/git.mjs";
+import { AUTONOMOUS_FLAG, grantOf, requireGrant, scopeOf, waitingGrant } from "./lib/grants.mjs";
 import {
     buildInventory,
     catalogueOf,
@@ -124,18 +128,21 @@ const USAGE = `Usage: refactor-audit <command>
   version                              Print the plugin version
   validate <file> [--schema <name>]    Validate a JSON document against a schema
   status                               Print the version, the project config and the open audit
-  preflight [--id <id>] [--method <name>] [scope...]
+  preflight [--autonomous] [--id <id>] [--method <name>] [scope...]
                                        Start an audit of the repository, or of some paths; with
-                                       --method an analysis: one method, discovery only
+                                       --method an analysis: one method, discovery only; with
+                                       --autonomous only if the operator granted it
   inventory                            Write the inventory, the assignments, their file lists and
                                        the reconnaissance evidence
   evidence                             Serve the specialists' open evidence requests
   coverage                             Derive file-level coverage
   digest [--select <id,id>]            Put a selection of the plan forward and print its digest
   advance                              Move the audit to its next stage; the last one closes it
+  decide                               Record what an autonomous audit's decision agent decided
+  package evidence <file>              Keep the output of a run done outside the CLI
   package start|check|settle|drop      Work through one approved work package: settle commits it
                                        on a verifier's pass and sends it back otherwise; drop
-                                       sets aside what the operator gave up
+                                       sets aside what was given up
   report                               Run the closing checks and generate the report
   backlog                              Print what the audits of this repository have found
   methods                              Print the plugin's methods (what --method takes)
@@ -156,6 +163,7 @@ const CHANGING = new Set([
     "evidence",
     "coverage",
     "digest",
+    "decide",
     "advance",
     "package",
     "report",
@@ -346,6 +354,7 @@ async function runStatus(cwd, io, options) {
     }
     if (!context.audit) {
         const closed = auditIds(root, context.config);
+        const waiting = await waitingGrant(context, options);
         if (closed.length > 0) {
             const named = closed.filter(isAuditId);
             const other = closed.length - named.length;
@@ -364,16 +373,32 @@ async function runStatus(cwd, io, options) {
                               },
                           ]
                         : []),
-                    {
-                        note: "the last audit is closed; a new one starts with the preflight command, on a clean working tree",
-                    },
+                    ...(waiting
+                        ? []
+                        : [
+                              {
+                                  note: "the last audit is closed; a new one starts with the preflight command, on a clean working tree",
+                              },
+                          ]),
                 ],
                 io,
                 options
             );
         } else {
             io.out("audit: none");
-            printSteps([{ run: "preflight" }], io, options);
+            if (!waiting) printSteps([{ run: "preflight" }], io, options);
+        }
+        if (waiting) {
+            io.out(`autonomous: granted at ${waiting.grantedAt} for audit ${waiting.auditId}`);
+            printSteps(
+                [
+                    {
+                        run: `preflight ${AUTONOMOUS_FLAG} --id ${waiting.auditId}${waiting.scope.map((path) => ` ${path}`).join("")}`,
+                    },
+                ],
+                io,
+                options
+            );
         }
         return EXIT_OK;
     }
@@ -401,20 +426,43 @@ async function runStatus(cwd, io, options) {
     const approval = await approvalProblems(context, options);
     if (state.declined)
         io.out(
-            `plan: declined as a whole by the operator (${plain(state.declined.reason)}); the audit closes without it`
+            `plan: declined as a whole ${state.declined.delegated ? "by delegation" : "by the operator"} (${plain(state.declined.reason)}); the audit closes without it`
         );
     io.out(
         approval.record
-            ? `approval: recorded for digest ${approval.record.digest} (initiatives ${approval.record.selectedInitiatives.join(", ")}; work packages ${approval.record.workPackages.join(", ")})${approval.problems.length > 0 ? ", but it no longer holds" : ""}`
+            ? `approval: recorded ${approval.record.delegated ? `by delegation${approval.record.delegated.confirmedAt ? " (confirmed by the operator)" : ""} ` : ""}for digest ${approval.record.digest} (initiatives ${approval.record.selectedInitiatives.join(", ")}; work packages ${approval.record.workPackages.join(", ")})${approval.problems.length > 0 ? ", but it no longer holds" : ""}`
             : "approval: none"
     );
-    const { problems, steps } = await inspect(context, options);
+    const inspected = await inspect(context, options);
+    const { problems, grant } = inspected;
+    let { steps } = inspected;
+    let stopped;
+    if (grant.record)
+        io.out(
+            grant.holds
+                ? `autonomous: granted at ${grant.record.grantedAt}; decisions are made by delegation`
+                : `autonomous: off (${plain(grant.problem)}); the decisions are the operator's`
+        );
+    else if (grant.problem) io.out(`autonomous: off (${plain(grant.problem)})`);
+    // Only the session that runs the audit moves the counters: a look from outside does not
+    if (grant.holds && seen === "seen")
+        ({ steps, stopped } = await supervise(context, inspected, options));
+    else if (grant.holds && state.autonomous?.grantedAt === grant.record.grantedAt)
+        stopped = state.autonomous.stopped;
     if (problems.length > 0) {
         io.out(`blocked (${problems.length}):`);
         for (const problem of problems.slice(0, MAX_BLOCKERS)) io.out(`  ${plain(problem)}`);
         if (problems.length > MAX_BLOCKERS)
             io.out(`  and ${problems.length - MAX_BLOCKERS} more of the same kind`);
     } else io.out("gate: holds");
+    if (stopped) {
+        io.out(`stopped: ${stopped.code}: ${plain(stopped.reason)}`);
+        steps = [
+            {
+                note: `the audit cannot go on without the operator. Once the cause is dealt with, typing /refactor:audit ${AUTONOMOUS_FLAG} --id ${audit.id} lets it go on; without a new grant the stop stays`,
+            },
+        ];
+    }
     printSteps(steps, io, options);
     return EXIT_OK;
 }
@@ -512,17 +560,12 @@ const COMMANDS = {
                 ]);
             }
         }
-        // "packages/core/", "./packages/core" and "packages/core" are one scope, named once
-        const scope = [
-            ...new Set(
-                rest.map((path) =>
-                    path
-                        .split("/")
-                        .filter((segment) => segment !== "" && segment !== ".")
-                        .join("/")
-                )
-            ),
-        ].filter(Boolean);
+        const scope = scopeOf(rest);
+        const autonomous = flags[AUTONOMOUS_FLAG];
+        if (autonomous && (method || typeof flags["--id"] !== "string"))
+            throw new Problems([
+                `${AUTONOMOUS_FLAG} needs --id and is for an audit, not for an analysis`,
+            ]);
         requireNode();
         const context = await requireContext(cwd);
         const { root, config, configHash } = context;
@@ -707,6 +750,12 @@ const COMMANDS = {
                 );
             }
         }
+        if (autonomous)
+            await requireGrant(
+                root,
+                { auditId: id, branch: auditBranch, baseCommit, scope },
+                options
+            );
         if (onBase) createBranch(root, auditBranch);
         await saveState(started);
         await writeArtifact(join(audit.dir, "preflight.json"), "preflight", record);
@@ -987,6 +1036,11 @@ const COMMANDS = {
         }
     },
 
+    async decide(args, cwd, io, options) {
+        if (args.length > 0) return EXIT_USAGE;
+        for (const line of await decideByDelegation(await requireAudit(cwd), options))
+            io.out(`decided: ${line}`);
+    },
     async package(args, cwd, io, options) {
         const { flags, rest } = parseArgs(args);
         const context = await requireAudit(cwd);
@@ -999,18 +1053,22 @@ const COMMANDS = {
             io.out(
                 `checked: ${id} stays inside its paths and no check regressed (diffHash ${diffHash})`
             );
-            io.out(
-                `if a criterion needs a run that is not among these checks, do it now and record its saved output before the verifier starts: package evidence <absolute path to a .txt or .log file>`
-            );
+            if (!(await grantOf(context, options)).holds)
+                io.out(
+                    `if a criterion needs a run that is not among these checks, do it now and record its saved output before the verifier starts: package evidence <absolute path to a .txt or .log file>`
+                );
         } else if (rest[0] === "evidence") {
             const { id, file } = await recordRun(context, rest[1], settings);
             io.out(`recorded: a run for ${id}, in ${file}`);
         } else if (rest[0] === "settle") {
-            const { id, commit, overruled, sentBack } = await settlePackage(context, settings);
+            const { id, commit, overruled, delegated, sentBack } = await settlePackage(
+                context,
+                settings
+            );
             if (sentBack) io.out(`settled: ${plain(sentBack)}`);
             else
                 io.out(
-                    `settled: ${id} is committed as ${commit}${overruled ? ` (the verifier's fail was overruled by the operator: ${plain(overruled)})` : ""}`
+                    `settled: ${id} is committed as ${commit}${overruled ? ` (the verifier's fail was overruled by ${delegated ? "delegation" : "the operator"}: ${plain(overruled)})` : ""}`
                 );
         } else if (rest[0] === "drop") {
             const done = await dropPackages(context, settings);
@@ -1038,6 +1096,12 @@ const COMMANDS = {
             : runChecks(root, config, ["impacted", "full"], {
                   withServices: flags["--with-services"],
               }).results;
+        const grant = await grantOf(context, options);
+        if (grant.holds) {
+            if (state.autonomous?.grantedAt !== grant.record.grantedAt)
+                state.autonomous = { grantedAt: grant.record.grantedAt, issued: [] };
+            state.autonomous.closingRuns = (state.autonomous.closingRuns ?? 0) + 1;
+        }
         await saveState(context);
         await writeCoverage(context);
         const { record } = await approvalProblems(context, options);

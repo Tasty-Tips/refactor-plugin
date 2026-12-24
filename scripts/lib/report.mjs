@@ -13,6 +13,7 @@ import { mergedInto } from "./consolidation.mjs";
 import { reconcile } from "./coverage.mjs";
 import { cellsOf, unusedMethods } from "./inventory.mjs";
 import { collisions } from "./preflight.mjs";
+import { Problems, readArtifact } from "./project.mjs";
 import { documents } from "./stages.mjs";
 import { cell, code, prose } from "./markdown.mjs";
 
@@ -337,7 +338,7 @@ export async function buildMarkdown(context, record, { close = false } = {}) {
                           "Status",
                           "Commit",
                           "Failed verifications",
-                          "Operator's decision",
+                          "Decision",
                       ],
                       (plan?.workPackages ?? []).map((wp) => {
                           const entry = state.workPackages.find(({ id }) => id === wp.id);
@@ -349,24 +350,31 @@ export async function buildMarkdown(context, record, { close = false } = {}) {
                               entry?.commit?.slice(0, 10) ?? "",
                               entry?.verificationFailures ?? 0,
                               entry?.dropped
-                                  ? cell(`dropped: ${entry.dropped.reason}`)
+                                  ? cell(`dropped${byWhom(entry.dropped)}: ${entry.dropped.reason}`)
                                   : entry?.overruled
-                                    ? cell(`verifier overruled: ${entry.overruled.reason}`)
+                                    ? cell(
+                                          `verifier overruled${byWhom(entry.overruled)}: ${entry.overruled.reason}`
+                                      )
                                     : "",
                           ];
                       })
                   ),
                   ...(record
-                      ? [`Approved digest \`${record.digest}\` at ${record.approvedAt}.`, ""]
+                      ? [
+                            `Approved ${record.delegated ? `by delegation${record.delegated.confirmedAt ? " and confirmed by the operator" : ", not by the operator,"} ` : ""}digest \`${record.digest}\` at ${record.approvedAt}.`,
+                            "",
+                        ]
                       : []),
                   ...(state.declined
                       ? [
-                            `The operator declined the plan as a whole at ${state.declined.at}: ${prose(state.declined.reason)}. Nothing was approved or changed; the findings are in the backlog.`,
+                            `${state.declined.delegated ? "The plan was declined as a whole by delegation" : "The operator declined the plan as a whole"} at ${state.declined.at}: ${prose(state.declined.reason)}. Nothing was approved or changed; the findings are in the backlog.`,
                             "",
                         ]
                       : []),
               ]
             : []),
+        ...delegatedSection(state),
+        ...(close ? await followUpSection(context, plan) : []),
         ...(close
             ? [
                   "## Checks",
@@ -404,21 +412,93 @@ export async function buildMarkdown(context, record, { close = false } = {}) {
                   `- Failed verifications: ${state.workPackages.reduce((sum, entry) => sum + (entry.verificationFailures ?? 0), 0)}.`,
                   `- Work packages the operator dropped: ${
                       state.workPackages
-                          .filter(({ status }) => status === "dropped")
+                          .filter(
+                              ({ status, dropped }) => status === "dropped" && !dropped?.delegated
+                          )
                           .map(({ id }) => id)
                           .join(", ") || "none"
                   }; verifiers overruled: ${
                       state.workPackages
-                          .filter(({ overruled }) => overruled)
+                          .filter(({ overruled }) => overruled && !overruled.delegated)
                           .map(({ id }) => id)
                           .join(", ") || "none"
-                  }.`,
+                  }.${state.delegated ? ' What was decided by delegation is listed under "Delegated decisions".' : ""}`,
                   `- Deferred findings: ${(plan?.deferred ?? []).map((d) => d.findingId).join(", ") || "none"}.`,
                   `- Consolidation: ${consolidated.size} findings merged into another one, ${conflicts.length} conflicts left to the operator, ${plan?.consolidation.distinct.length ?? 0} groups on the same code kept apart.`,
                   "",
               ]
             : []),
     ].join("\n");
+}
+
+const byWhom = ({ delegated }) => (delegated ? " by delegation" : "");
+
+const KINDS = {
+    approve: "Plan approved",
+    decline: "Plan declined",
+    "leave-out": "Left out of the approval",
+    "settle-conflict": "Conflict settled",
+    retry: "Sent back for another attempt",
+    overrule: "Verifier overruled",
+    drop: "Dropped",
+};
+
+/** Every decision nobody typed, with its reason; nothing for an audit without any. */
+function delegatedSection({ delegated = [] }) {
+    if (delegated.length === 0) return [];
+    return [
+        "## Delegated decisions",
+        "",
+        "Made in autonomous mode, which the operator granted this audit, and not by the operator. By: the decision agent, or a fixed rule of the plugin.",
+        "",
+        ...table(
+            ["Decision", "Subject", "By", "At", "Reason"],
+            delegated.map(({ kind, subject, by, at, reason, failure }) => [
+                `${KINDS[kind]}${failure ? ` (failure ${failure})` : ""}`,
+                subject,
+                by,
+                at,
+                cell(reason),
+            ])
+        ),
+    ];
+}
+
+/** What a person should still look at after an audit that decided for itself. */
+async function followUpSection({ root, audit, state }, plan) {
+    const { delegated = [] } = state;
+    if (delegated.length === 0) return [];
+    const titles = new Map((plan?.workPackages ?? []).map(({ id, title }) => [id, title]));
+    const named = (id) => `${id}${titles.has(id) ? ` (${prose(titles.get(id))})` : ""}`;
+    const lines = [];
+    for (const { id, status, dropped, overruled } of state.workPackages) {
+        if (status === "dropped" && dropped?.delegated)
+            lines.push(
+                `${named(id)} was dropped: its findings stay open in the backlog. ${prose(dropped.reason)}`
+            );
+        if (!overruled?.delegated) continue;
+        const file = join(audit.dir, "verifications", `${id}.verification.json`);
+        let unmet = [];
+        try {
+            unmet = (await readArtifact(file, "verification")).criteria.filter(({ met }) => !met);
+        } catch (error) {
+            if (!(error instanceof Problems)) throw error;
+        }
+        lines.push(
+            `${named(id)} was committed against its verifier. ${unmet.length > 0 ? `Not met: ${unmet.map(({ criterion }) => prose(criterion)).join("; ")}` : prose(overruled.reason)}`
+        );
+    }
+    for (const { kind, subject, reason, followUps = [] } of delegated) {
+        if (kind === "leave-out")
+            lines.push(`${named(subject)} was left out and not carried out. ${prose(reason)}`);
+        for (const followUp of followUps) lines.push(`${named(subject)}: ${prose(followUp)}`);
+    }
+    return [
+        "## Follow-ups",
+        "",
+        ...(lines.length > 0 ? lines.map((line) => `- ${line}`) : ["None."]),
+        "",
+    ];
 }
 
 /**

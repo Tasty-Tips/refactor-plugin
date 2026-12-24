@@ -67,6 +67,76 @@
                 "type": "string",
                 "minLength": 1
             }
+        },
+        "regressions": {
+            "description": "Autonomous audits: every observable behaviour the change breaks or alters beyond the work package. Empty when there is none.",
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "lostTests": {
+            "description": "Autonomous audits: every test the change removes or weakens, with the test that keeps its guarantee, or null when none does.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["test", "survivor"],
+                "properties": {
+                    "test": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "survivor": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["path", "test"],
+                                "properties": {
+                                    "path": {
+                                        "$ref": "#/$defs/repositoryPath"
+                                    },
+                                    "test": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
+                                }
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        "doubts": {
+            "description": "Autonomous audits: every doubt the change leaves about one of these areas. Empty when there is none.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["area", "reason"],
+                "properties": {
+                    "area": {
+                        "enum": [
+                            "authentication",
+                            "row-level-security",
+                            "permissions",
+                            "data-loss",
+                            "migrations",
+                            "privacy",
+                            "allergens"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
         }
     },
     "$defs": {
@@ -75,6 +145,12 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
             "maxLength": 80
+        },
+        "repositoryPath": {
+            "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"
         }
     }
 }

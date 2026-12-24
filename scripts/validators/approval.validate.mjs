@@ -2,7 +2,7 @@
 "use strict";
 export const validate = validate20;
 export default validate20;
-const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"approval.schema.json","title":"Approval record","description":"What the operator approved by typing the approval command. Written only by the plugin's prompt hook, outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","digest","fingerprint","planVersion","selectedInitiatives","workPackages","baseCommit","headCommit","branch","approvedAt"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"digest":{"description":"The plan digest: the first 16 hex characters of a SHA-256.","type":"string","pattern":"^[0-9a-f]{16}$"},"fingerprint":{"description":"The whole SHA-256 the digest is the start of; the gate compares this.","type":"string","pattern":"^[0-9a-f]{64}$"},"planVersion":{"type":"integer","minimum":1},"selectedInitiatives":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"workPackages":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"baseCommit":{"$ref":"#/$defs/commit"},"headCommit":{"description":"HEAD when the approval was typed.","$ref":"#/$defs/commit"},"branch":{"type":"string","minLength":1},"approvedAt":{"type":"string","minLength":1},"sessionId":{"type":"string"}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"}}};
+const schema31 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"approval.schema.json","title":"Approval record","description":"What was approved: by the operator typing the approval command (written by the plugin's prompt hook), or, in an audit the operator granted autonomous mode, by delegation (written by the plugin's CLI from the decision agent's file). Kept outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","digest","fingerprint","planVersion","selectedInitiatives","workPackages","baseCommit","headCommit","branch","approvedAt"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"digest":{"description":"The plan digest: the first 16 hex characters of a SHA-256.","type":"string","pattern":"^[0-9a-f]{16}$"},"fingerprint":{"description":"The whole SHA-256 the digest is the start of; the gate compares this.","type":"string","pattern":"^[0-9a-f]{64}$"},"planVersion":{"type":"integer","minimum":1},"selectedInitiatives":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"workPackages":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"baseCommit":{"$ref":"#/$defs/commit"},"headCommit":{"description":"HEAD when the approval was typed.","$ref":"#/$defs/commit"},"branch":{"type":"string","minLength":1},"approvedAt":{"type":"string","minLength":1},"sessionId":{"type":"string"},"delegated":{"description":"Present when the approval was given by delegation, not by the operator. It holds only while the grant does, or once the operator confirmed it.","type":"object","additionalProperties":false,"required":["grantedAt","reason","leftOut"],"properties":{"grantedAt":{"type":"string","minLength":1},"reason":{"type":"string","minLength":3,"maxLength":500},"leftOut":{"description":"Work packages of the selected initiatives that were not approved.","type":"array","items":{"type":"object","additionalProperties":false,"required":["id","reason"],"properties":{"id":{"$ref":"#/$defs/id"},"reason":{"type":"string","minLength":1}}}},"confirmedAt":{"description":"When the operator typed the approval command for the same digest and took the approval over.","type":"string","minLength":1}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"}}};
 const schema32 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
 const schema35 = {"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"};
 const func1 = Object.prototype.hasOwnProperty;
@@ -543,14 +543,279 @@ vErrors.push(err42);
 errors++;
 }
 }
-}
-else {
-const err43 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.delegated !== undefined){
+let data14 = data.delegated;
+if(data14 && typeof data14 == "object" && !Array.isArray(data14)){
+if(data14.grantedAt === undefined){
+const err43 = {instancePath:instancePath+"/delegated",schemaPath:"#/properties/delegated/required",keyword:"required",params:{missingProperty: "grantedAt"},message:"must have required property '"+"grantedAt"+"'"};
 if(vErrors === null){
 vErrors = [err43];
 }
 else {
 vErrors.push(err43);
+}
+errors++;
+}
+if(data14.reason === undefined){
+const err44 = {instancePath:instancePath+"/delegated",schemaPath:"#/properties/delegated/required",keyword:"required",params:{missingProperty: "reason"},message:"must have required property '"+"reason"+"'"};
+if(vErrors === null){
+vErrors = [err44];
+}
+else {
+vErrors.push(err44);
+}
+errors++;
+}
+if(data14.leftOut === undefined){
+const err45 = {instancePath:instancePath+"/delegated",schemaPath:"#/properties/delegated/required",keyword:"required",params:{missingProperty: "leftOut"},message:"must have required property '"+"leftOut"+"'"};
+if(vErrors === null){
+vErrors = [err45];
+}
+else {
+vErrors.push(err45);
+}
+errors++;
+}
+for(const key1 in data14){
+if(!((((key1 === "grantedAt") || (key1 === "reason")) || (key1 === "leftOut")) || (key1 === "confirmedAt"))){
+const err46 = {instancePath:instancePath+"/delegated",schemaPath:"#/properties/delegated/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err46];
+}
+else {
+vErrors.push(err46);
+}
+errors++;
+}
+}
+if(data14.grantedAt !== undefined){
+let data15 = data14.grantedAt;
+if(typeof data15 === "string"){
+if(func2(data15) < 1){
+const err47 = {instancePath:instancePath+"/delegated/grantedAt",schemaPath:"#/properties/delegated/properties/grantedAt/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err47];
+}
+else {
+vErrors.push(err47);
+}
+errors++;
+}
+}
+else {
+const err48 = {instancePath:instancePath+"/delegated/grantedAt",schemaPath:"#/properties/delegated/properties/grantedAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err48];
+}
+else {
+vErrors.push(err48);
+}
+errors++;
+}
+}
+if(data14.reason !== undefined){
+let data16 = data14.reason;
+if(typeof data16 === "string"){
+if(func2(data16) > 500){
+const err49 = {instancePath:instancePath+"/delegated/reason",schemaPath:"#/properties/delegated/properties/reason/maxLength",keyword:"maxLength",params:{limit: 500},message:"must NOT have more than 500 characters"};
+if(vErrors === null){
+vErrors = [err49];
+}
+else {
+vErrors.push(err49);
+}
+errors++;
+}
+if(func2(data16) < 3){
+const err50 = {instancePath:instancePath+"/delegated/reason",schemaPath:"#/properties/delegated/properties/reason/minLength",keyword:"minLength",params:{limit: 3},message:"must NOT have fewer than 3 characters"};
+if(vErrors === null){
+vErrors = [err50];
+}
+else {
+vErrors.push(err50);
+}
+errors++;
+}
+}
+else {
+const err51 = {instancePath:instancePath+"/delegated/reason",schemaPath:"#/properties/delegated/properties/reason/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err51];
+}
+else {
+vErrors.push(err51);
+}
+errors++;
+}
+}
+if(data14.leftOut !== undefined){
+let data17 = data14.leftOut;
+if(Array.isArray(data17)){
+const len2 = data17.length;
+for(let i4=0; i4<len2; i4++){
+let data18 = data17[i4];
+if(data18 && typeof data18 == "object" && !Array.isArray(data18)){
+if(data18.id === undefined){
+const err52 = {instancePath:instancePath+"/delegated/leftOut/" + i4,schemaPath:"#/properties/delegated/properties/leftOut/items/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+if(vErrors === null){
+vErrors = [err52];
+}
+else {
+vErrors.push(err52);
+}
+errors++;
+}
+if(data18.reason === undefined){
+const err53 = {instancePath:instancePath+"/delegated/leftOut/" + i4,schemaPath:"#/properties/delegated/properties/leftOut/items/required",keyword:"required",params:{missingProperty: "reason"},message:"must have required property '"+"reason"+"'"};
+if(vErrors === null){
+vErrors = [err53];
+}
+else {
+vErrors.push(err53);
+}
+errors++;
+}
+for(const key2 in data18){
+if(!((key2 === "id") || (key2 === "reason"))){
+const err54 = {instancePath:instancePath+"/delegated/leftOut/" + i4,schemaPath:"#/properties/delegated/properties/leftOut/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err54];
+}
+else {
+vErrors.push(err54);
+}
+errors++;
+}
+}
+if(data18.id !== undefined){
+let data19 = data18.id;
+if(typeof data19 === "string"){
+if(func2(data19) > 80){
+const err55 = {instancePath:instancePath+"/delegated/leftOut/" + i4+"/id",schemaPath:"#/$defs/id/maxLength",keyword:"maxLength",params:{limit: 80},message:"must NOT have more than 80 characters"};
+if(vErrors === null){
+vErrors = [err55];
+}
+else {
+vErrors.push(err55);
+}
+errors++;
+}
+if(!pattern4.test(data19)){
+const err56 = {instancePath:instancePath+"/delegated/leftOut/" + i4+"/id",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._-]*$"+"\""};
+if(vErrors === null){
+vErrors = [err56];
+}
+else {
+vErrors.push(err56);
+}
+errors++;
+}
+}
+else {
+const err57 = {instancePath:instancePath+"/delegated/leftOut/" + i4+"/id",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err57];
+}
+else {
+vErrors.push(err57);
+}
+errors++;
+}
+}
+if(data18.reason !== undefined){
+let data20 = data18.reason;
+if(typeof data20 === "string"){
+if(func2(data20) < 1){
+const err58 = {instancePath:instancePath+"/delegated/leftOut/" + i4+"/reason",schemaPath:"#/properties/delegated/properties/leftOut/items/properties/reason/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err58];
+}
+else {
+vErrors.push(err58);
+}
+errors++;
+}
+}
+else {
+const err59 = {instancePath:instancePath+"/delegated/leftOut/" + i4+"/reason",schemaPath:"#/properties/delegated/properties/leftOut/items/properties/reason/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err59];
+}
+else {
+vErrors.push(err59);
+}
+errors++;
+}
+}
+}
+else {
+const err60 = {instancePath:instancePath+"/delegated/leftOut/" + i4,schemaPath:"#/properties/delegated/properties/leftOut/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err60];
+}
+else {
+vErrors.push(err60);
+}
+errors++;
+}
+}
+}
+else {
+const err61 = {instancePath:instancePath+"/delegated/leftOut",schemaPath:"#/properties/delegated/properties/leftOut/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err61];
+}
+else {
+vErrors.push(err61);
+}
+errors++;
+}
+}
+if(data14.confirmedAt !== undefined){
+let data21 = data14.confirmedAt;
+if(typeof data21 === "string"){
+if(func2(data21) < 1){
+const err62 = {instancePath:instancePath+"/delegated/confirmedAt",schemaPath:"#/properties/delegated/properties/confirmedAt/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err62];
+}
+else {
+vErrors.push(err62);
+}
+errors++;
+}
+}
+else {
+const err63 = {instancePath:instancePath+"/delegated/confirmedAt",schemaPath:"#/properties/delegated/properties/confirmedAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err63];
+}
+else {
+vErrors.push(err63);
+}
+errors++;
+}
+}
+}
+else {
+const err64 = {instancePath:instancePath+"/delegated",schemaPath:"#/properties/delegated/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err64];
+}
+else {
+vErrors.push(err64);
+}
+errors++;
+}
+}
+}
+else {
+const err65 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err65];
+}
+else {
+vErrors.push(err65);
 }
 errors++;
 }

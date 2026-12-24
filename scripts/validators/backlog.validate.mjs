@@ -2,15 +2,15 @@
 "use strict";
 export const validate = validate23;
 export default validate23;
-const schema57 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"backlog.schema.json","title":"Backlog","description":"Every finding of every audit of this repository, one item per fingerprint, with the state each audit left it in. Written by the plugin's CLI; lives beside the audits and outlasts them.","type":"object","additionalProperties":false,"required":["schemaVersion","items"],"properties":{"schemaVersion":{"const":1},"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","fingerprint","type","method","title","paths","symbols","status","sources"],"properties":{"id":{"$ref":"#/$defs/id"},"fingerprint":{"description":"Hash of the finding's type, method, evidence paths and symbols. Approximate: two wordings of one finding share it only when they point at the same code.","type":"string","pattern":"^[0-9a-f]{64}$"},"type":{"enum":["refactoring","report-only"]},"method":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"paths":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"symbols":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},"status":{"description":"The state the latest audit that saw the item left it in.","enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"sources":{"description":"Every finding that is this item, oldest audit first.","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["auditId","findingId","status"],"properties":{"auditId":{"$ref":"#/$defs/id"},"findingId":{"$ref":"#/$defs/id"},"status":{"enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"mergedFrom":{"description":"Set when the finding was merged into another one, in review or in the plan's consolidation: the item is that other finding's.","type":"boolean"}}}}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
-const schema58 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
-const schema60 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+const schema60 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"backlog.schema.json","title":"Backlog","description":"Every finding of every audit of this repository, one item per fingerprint, with the state each audit left it in. Written by the plugin's CLI; lives beside the audits and outlasts them.","type":"object","additionalProperties":false,"required":["schemaVersion","items"],"properties":{"schemaVersion":{"const":1},"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","fingerprint","type","method","title","paths","symbols","status","sources"],"properties":{"id":{"$ref":"#/$defs/id"},"fingerprint":{"description":"Hash of the finding's type, method, evidence paths and symbols. Approximate: two wordings of one finding share it only when they point at the same code.","type":"string","pattern":"^[0-9a-f]{64}$"},"type":{"enum":["refactoring","report-only"]},"method":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"paths":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"symbols":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},"status":{"description":"The state the latest audit that saw the item left it in.","enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"sources":{"description":"Every finding that is this item, oldest audit first.","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["auditId","findingId","status"],"properties":{"auditId":{"$ref":"#/$defs/id"},"findingId":{"$ref":"#/$defs/id"},"status":{"enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"mergedFrom":{"description":"Set when the finding was merged into another one, in review or in the plan's consolidation: the item is that other finding's.","type":"boolean"}}}}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
+const schema61 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema63 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
 const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const pattern6 = new RegExp("^[0-9a-f]{64}$", "u");
-const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
+const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
 
 function validate23(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="backlog.schema.json" */;
@@ -166,7 +166,7 @@ vErrors.push(err12);
 errors++;
 }
 for(const key1 in data2){
-if(!(func1.call(schema57.properties.items.items.properties, key1))){
+if(!(func1.call(schema60.properties.items.items.properties, key1))){
 const err13 = {instancePath:instancePath+"/items/" + i0,schemaPath:"#/properties/items/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err13];
@@ -240,7 +240,7 @@ errors++;
 if(data2.type !== undefined){
 let data5 = data2.type;
 if(!((data5 === "refactoring") || (data5 === "report-only"))){
-const err19 = {instancePath:instancePath+"/items/" + i0+"/type",schemaPath:"#/properties/items/items/properties/type/enum",keyword:"enum",params:{allowedValues: schema57.properties.items.items.properties.type.enum},message:"must be equal to one of the allowed values"};
+const err19 = {instancePath:instancePath+"/items/" + i0+"/type",schemaPath:"#/properties/items/items/properties/type/enum",keyword:"enum",params:{allowedValues: schema60.properties.items.items.properties.type.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -327,7 +327,7 @@ vErrors.push(err25);
 }
 errors++;
 }
-if(!pattern15.test(data9)){
+if(!pattern16.test(data9)){
 const err26 = {instancePath:instancePath+"/items/" + i0+"/paths/" + i1,schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err26];
@@ -449,7 +449,7 @@ errors++;
 if(data2.status !== undefined){
 let data12 = data2.status;
 if(!((((((((data12 === "discovered") || (data12 === "validated")) || (data12 === "rejected")) || (data12 === "deferred")) || (data12 === "approved")) || (data12 === "in-progress")) || (data12 === "verified")) || (data12 === "obsolete"))){
-const err34 = {instancePath:instancePath+"/items/" + i0+"/status",schemaPath:"#/properties/items/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema57.properties.items.items.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err34 = {instancePath:instancePath+"/items/" + i0+"/status",schemaPath:"#/properties/items/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema60.properties.items.items.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err34];
 }
@@ -591,7 +591,7 @@ errors++;
 if(data14.status !== undefined){
 let data17 = data14.status;
 if(!((((((((data17 === "discovered") || (data17 === "validated")) || (data17 === "rejected")) || (data17 === "deferred")) || (data17 === "approved")) || (data17 === "in-progress")) || (data17 === "verified")) || (data17 === "obsolete"))){
-const err46 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5+"/status",schemaPath:"#/properties/items/items/properties/sources/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema57.properties.items.items.properties.sources.items.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err46 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5+"/status",schemaPath:"#/properties/items/items/properties/sources/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema60.properties.items.items.properties.sources.items.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err46];
 }

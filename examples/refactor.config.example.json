@@ -27,6 +27,7 @@
         "reviewer": { "model": "opus", "effort": "high" },
         "architect": { "model": "opus", "effort": "high" },
         "implementer": { "model": "sonnet", "effort": "high" },
-        "verifier": { "model": "opus", "effort": "high" }
+        "verifier": { "model": "opus", "effort": "high" },
+        "decider": { "model": "opus", "effort": "high" }
     }
 }

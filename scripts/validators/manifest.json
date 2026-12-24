@@ -3,105 +3,123 @@
     "schemas": {
         "approval": {
             "schema": "schemas/approval.schema.json",
-            "schemaSha256": "f36e92812f439bf6f6f142284c28f6d376a5ee850af4fe672591fbb473f976db",
+            "schemaSha256": "6ddb13aa9fd1e4df11d66d4abf704af6980403243768995a33ab53095b786313",
             "validator": "scripts/validators/approval.validate.mjs",
-            "validatorSha256": "d9738cc0385ffb06cda262e804a8f5c2942b0dcd6143cc9754d6fe554d9e2f87"
+            "validatorSha256": "ff3fc66d5883a78fdbeb86b3ac3c7bed878e1d874f3a36a7d40c35203adc1321"
         },
         "assignments": {
             "schema": "schemas/assignments.schema.json",
             "schemaSha256": "050c549de21be6c0417ac6ff8ebc13812d8488847e7c58d14c3aa9856c49825d",
             "validator": "scripts/validators/assignments.validate.mjs",
-            "validatorSha256": "bf099c5b2e18e47d1fab82ae0c8ea0cf6bfbd4ff4f0f1a5e20cf084bc00d3802"
+            "validatorSha256": "a2935b8db4704cf398604ba47a1d47610ad179249fc9088e5b2809080a8762b3"
         },
         "audit-state": {
             "schema": "schemas/audit-state.schema.json",
-            "schemaSha256": "e204b002735cf05ac3b8a09ae23055bc64b6703793005ae0dc80954aaeccc3b2",
+            "schemaSha256": "f14f3bdfc87cfe4509c2b07e21dbb84d3a7b997c0400678583a4b46edc75f591",
             "validator": "scripts/validators/audit-state.validate.mjs",
-            "validatorSha256": "fffd35c4b35c6343cd1969d7a36ced58d2c2e11ba8d0e72c11053b4fa999c3b6"
+            "validatorSha256": "1e568ff86e62b75a1b3e97b7835e2990268ab43e3bffd9f438bd263e6dc692f4"
         },
         "backlog": {
             "schema": "schemas/backlog.schema.json",
             "schemaSha256": "e7ca264ea1654447e05d0fbe9988a186791dd87f18173cc15aabed38c0fd02aa",
             "validator": "scripts/validators/backlog.validate.mjs",
-            "validatorSha256": "c821705fcf95d3849c1412c7c7fd38488f42b4300dbbe6a1dadd18a9f30becb1"
+            "validatorSha256": "43790fbb10c8789b349be3f7cbc90666afb1ab404a4789a7ae9a56398487cd90"
         },
         "coverage": {
             "schema": "schemas/coverage.schema.json",
             "schemaSha256": "e71e90dd290b3bd8027c21d63874ada628f3d3416845cc3f5d598b48428c9d4c",
             "validator": "scripts/validators/coverage.validate.mjs",
-            "validatorSha256": "d340247d1b9606e31942ed561aab677ffee771ea8e5834f0532c218c01bcac67"
+            "validatorSha256": "9d545e848c34a847b63f3631108c794285c0a62769885f7afa746a6bc944b2c8"
         },
         "decisions": {
             "schema": "schemas/decisions.schema.json",
-            "schemaSha256": "cc4ad5f41976a75d914092bb1c1ba9de976f3193da69890574eac4ae2903b54b",
+            "schemaSha256": "12444e2d435243129409fe0613b60accf3ef6ce9f3f911a3a37691b363ec8d9d",
             "validator": "scripts/validators/decisions.validate.mjs",
-            "validatorSha256": "8da14f4ae62a6d961ebb225a3c50e0fb69e6c218410d26667b48bcaac9d659d4"
+            "validatorSha256": "9d174b24a77d8a32455a7aed973c6a7990472ab59ab9ed5e5ce6208f3eccd23c"
         },
         "file-request": {
             "schema": "schemas/file-request.schema.json",
             "schemaSha256": "2f6ad43eca89eedbc488de3bb0f10413ee740362fc76668cc84a2b525a5c09a0",
             "validator": "scripts/validators/file-request.validate.mjs",
-            "validatorSha256": "5638c513d8d4290d760bc0d3a44844ba58bf237931ead2d0f67f1b3c6066dc6b"
+            "validatorSha256": "2c9590cb84990d91daacd311fb7d1b747c0ef4dc1675b16850ecae50367e5239"
         },
         "findings": {
             "schema": "schemas/findings.schema.json",
             "schemaSha256": "1ebca509a0105e16c76b79dc7d59ced41a0a57ca801cfc4663920a5502e13115",
             "validator": "scripts/validators/findings.validate.mjs",
-            "validatorSha256": "dbf0aa64fa5c0dc5ac0a2cde11c62e41c6a93caf13c41211b69cf36a8121d748"
+            "validatorSha256": "ca01cf540279976d0705f1ea4176304f8e6b3a680ea7ccf860d3f13ef9bc943c"
+        },
+        "grant": {
+            "schema": "schemas/grant.schema.json",
+            "schemaSha256": "34994a3aaefd1679ecc7ad5b36cd9abead9d4b7a4043cccbb2289c0087154b64",
+            "validator": "scripts/validators/grant.validate.mjs",
+            "validatorSha256": "4f3842f031394846bbbcd67d1cbdccfc7cf798dd45148d2871ca4f0ffb38cb63"
         },
         "inventory": {
             "schema": "schemas/inventory.schema.json",
             "schemaSha256": "2ca2da51db8ba527b9c07fffc3291c290dcbb84aa9d42f8674488004d6babfb1",
             "validator": "scripts/validators/inventory.validate.mjs",
-            "validatorSha256": "73ec15fb6006d6738e2fa7111e47dfeb2345c677e3cdd210c69f77e10b4e4a99"
+            "validatorSha256": "526b8315d46742b24e5c9b26c7531a54446e713634e481134a75c041e2aa01aa"
         },
         "method-catalogue": {
             "schema": "schemas/method-catalogue.schema.json",
             "schemaSha256": "391aab0a0b98bcf58261728db363d67e45c1ef55f7165c346e59319cfa070277",
             "validator": "scripts/validators/method-catalogue.validate.mjs",
-            "validatorSha256": "8ca278991c7ab731215de607da9c2ef6243965cae1d8bb76204a9bb08e8dd304"
+            "validatorSha256": "1d2c9b1ff0c34a4ca23d45fcdae2f21542bcd7b0b3e142779ab91aa9a09d1417"
+        },
+        "package-decision": {
+            "schema": "schemas/package-decision.schema.json",
+            "schemaSha256": "287a9b4b24eb4da582d7d85b0fa72664a202e764a742c78ab31602d273428dc9",
+            "validator": "scripts/validators/package-decision.validate.mjs",
+            "validatorSha256": "9beb624051313b0ac81ad802641da18011458358a7bce67a343bb32cd69d5e69"
+        },
+        "plan-decision": {
+            "schema": "schemas/plan-decision.schema.json",
+            "schemaSha256": "ae978fd9231cce554b0c9f8ce558b5b31ed22879170bcd3035e8ec197966efd9",
+            "validator": "scripts/validators/plan-decision.validate.mjs",
+            "validatorSha256": "05e330d16f29f7c334a80f81e3b80a289ab42571ae63d9c09631baca9fc5495f"
         },
         "plan": {
             "schema": "schemas/plan.schema.json",
-            "schemaSha256": "1b250ca7f59beffd66c4b6228b516d5c5eb984cbc67f594ffaf920a9d1d89142",
+            "schemaSha256": "dbbac0c56e27e9cff7e17e59330b557a08622ced76bfbf9d73a261868e3c2e66",
             "validator": "scripts/validators/plan.validate.mjs",
-            "validatorSha256": "2f9702132e410d9d60fb44da9db62499ffd4e402027a8f534479614cfa5cc203"
+            "validatorSha256": "503371bd3e6fa18f81159ba116af845204745f17c2aecbd34ba788c48b13b04d"
         },
         "preflight": {
             "schema": "schemas/preflight.schema.json",
             "schemaSha256": "034bcc4761b4633428eb88014d4f654128310274013c1ce1d6e2458bad64c9ae",
             "validator": "scripts/validators/preflight.validate.mjs",
-            "validatorSha256": "392bf82bf65d51738ae5ac7e45b612c35178bb891c0c8aa33f1c36470d161135"
+            "validatorSha256": "fde42c85325c6f0fd882911958a33f7d0b9b9052774117ce962ea4b5751be57f"
         },
         "project-config": {
             "schema": "schemas/project-config.schema.json",
-            "schemaSha256": "4e2931159103edb77a35b2f3b5539456e8d01756066ea6420e2f27dd670324c8",
+            "schemaSha256": "d458433599775e781c41b8bb5f232350b4c4c4c468d3983815b999c3773b143f",
             "validator": "scripts/validators/project-config.validate.mjs",
-            "validatorSha256": "2d249c8cc0aefd1dc7b60375e5f2d6e0c927e309f5f3f38999346c19131801c4"
+            "validatorSha256": "91a49cfe289eefeb8e0bafce15dc10b28db353653539a2fb9cca36dbf5fe89db"
         },
         "read-log-entry": {
             "schema": "schemas/read-log-entry.schema.json",
             "schemaSha256": "72b5a5cd3bba3b774a378d019af5ada3b3b69472a95d08d10db96a1cdb7f39f2",
             "validator": "scripts/validators/read-log-entry.validate.mjs",
-            "validatorSha256": "d923383e2fe66c11e2646d5716c7451ec0f4315933dd7c976f47fad64be18a58"
+            "validatorSha256": "bbebf21be521080bbb6458915d2626ccf1d28f423502adac958177caf393509e"
         },
         "review": {
             "schema": "schemas/review.schema.json",
             "schemaSha256": "57e61c65467a5eb8b1d8bbbe0fc4e4e1cbf2a49eb0b9c4ee16c592cd0e884ac9",
             "validator": "scripts/validators/review.validate.mjs",
-            "validatorSha256": "482f32291bb26eac7c2eda386ac80fb4c3b13d790d92fbb30b098114e585e616"
+            "validatorSha256": "c7849155db699e7e7a60cba8713087ed07ba1ec1ee24760b03f3eca6f8386b1b"
         },
         "session-marker": {
             "schema": "schemas/session-marker.schema.json",
             "schemaSha256": "c4d881159aa2bfbd060f5f0ab2ba6a2c19ab8a2b06d17e9d0564cd84c40d9104",
             "validator": "scripts/validators/session-marker.validate.mjs",
-            "validatorSha256": "e11a848322fc10ca4f472438ae3c7b61c8e78d4b75463729df784f03f20c8039"
+            "validatorSha256": "d7f9fc63f1798db1e0d72e387d8de6b9d88c472f2ef7125afc3672faf9cb7de7"
         },
         "verification": {
             "schema": "schemas/verification.schema.json",
-            "schemaSha256": "f3196419e7bce8fe8ac2a7c0008a8db47e6b9428fa2fad980b5cdc6d7e33f5eb",
+            "schemaSha256": "8c85664d023552b60bd30f49b77bc43ae27162fe40c75584d5dfa7b061428b6e",
             "validator": "scripts/validators/verification.validate.mjs",
-            "validatorSha256": "549ebd73a539e3b23e9a46aedcc8cd6a8c156cda32c7891664f86b5eb8057490"
+            "validatorSha256": "c11b07965f4be09007167904c1812a0496eab3923e9878d46efa333c162468d8"
         }
     },
     "runtime": {

@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "approval.schema.json",
     "title": "Approval record",
-    "description": "What the operator approved by typing the approval command. Written only by the plugin's prompt hook, outside the repository.",
+    "description": "What was approved: by the operator typing the approval command (written by the plugin's prompt hook), or, in an audit the operator granted autonomous mode, by delegation (written by the plugin's CLI from the decision agent's file). Kept outside the repository.",
     "type": "object",
     "additionalProperties": false,
     "required": [
@@ -72,6 +72,46 @@
         },
         "sessionId": {
             "type": "string"
+        },
+        "delegated": {
+            "description": "Present when the approval was given by delegation, not by the operator. It holds only while the grant does, or once the operator confirmed it.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["grantedAt", "reason", "leftOut"],
+            "properties": {
+                "grantedAt": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                },
+                "leftOut": {
+                    "description": "Work packages of the selected initiatives that were not approved.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "reason"],
+                        "properties": {
+                            "id": {
+                                "$ref": "#/$defs/id"
+                            },
+                            "reason": {
+                                "type": "string",
+                                "minLength": 1
+                            }
+                        }
+                    }
+                },
+                "confirmedAt": {
+                    "description": "When the operator typed the approval command for the same digest and took the approval over.",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
         }
     },
     "$defs": {

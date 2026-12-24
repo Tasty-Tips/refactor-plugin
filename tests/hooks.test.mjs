@@ -462,12 +462,7 @@ test("the read log records what a plugin agent opened and wrote, by repository p
             { agent: "agent-7", role: "quality-specialist", event: "read", path: SOURCE },
             { agent: "agent-7", role: "quality-specialist", event: "write", path: A1 },
             { agent: "agent-7", role: "quality-specialist", event: "read", path: A2 },
-            {
-                agent: "agent-7",
-                role: "quality-specialist",
-                event: "read",
-                path: `${AUDIT_REL}/plan.json`,
-            },
+            // Nothing of the Glob: it lists names, and shows nothing of what is in a file
         ]
     );
 });

@@ -1,23 +1,23 @@
 // Generated from schemas/inventory.schema.json by scripts/dev/generate-validators.mjs. Do not edit.
 "use strict";
-export const validate = validate30;
-export default validate30;
-const schema93 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"inventory.schema.json","title":"Inventory","description":"Every tracked file in the audit's scope, with what it is, and every file left out with the reason. Derived from git and the project config by the plugin's CLI; the same commit and config give the same document.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","baseCommit","files","excluded"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"baseCommit":{"$ref":"#/$defs/commit"},"rulesHash":{"description":"Hash of the plugin's method catalogue and inventory rules the inventory was derived by. An audit resumed on a plugin whose rules changed under the same version says so.","type":"string","pattern":"^[0-9a-f]{64}$"},"files":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","package","bytes","category"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"package":{"description":"Directory of the nearest package manifest, or '.' for the repository root.","$ref":"#/$defs/repositoryPath"},"bytes":{"type":"integer","minimum":0},"category":{"description":"What the file is, by its path and name. Methods apply to some categories only.","enum":["source","test","manifest","config","migration","documentation","asset","other"]},"language":{"description":"The language, by the file's extension; absent when the extension names none.","type":"string","minLength":1},"lines":{"description":"Lines of text; absent for a file that is not text.","type":"integer","minimum":0},"technologies":{"description":"The technologies of the method catalogue the file belongs to, by the manifests of the packages around it and by its language; absent when there are none.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}}}}},"excluded":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","reason"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"reason":{"type":"string","minLength":1}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
-const schema94 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
-const schema95 = {"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"};
-const schema96 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+export const validate = validate31;
+export default validate31;
+const schema100 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"inventory.schema.json","title":"Inventory","description":"Every tracked file in the audit's scope, with what it is, and every file left out with the reason. Derived from git and the project config by the plugin's CLI; the same commit and config give the same document.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","baseCommit","files","excluded"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"baseCommit":{"$ref":"#/$defs/commit"},"rulesHash":{"description":"Hash of the plugin's method catalogue and inventory rules the inventory was derived by. An audit resumed on a plugin whose rules changed under the same version says so.","type":"string","pattern":"^[0-9a-f]{64}$"},"files":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","package","bytes","category"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"package":{"description":"Directory of the nearest package manifest, or '.' for the repository root.","$ref":"#/$defs/repositoryPath"},"bytes":{"type":"integer","minimum":0},"category":{"description":"What the file is, by its path and name. Methods apply to some categories only.","enum":["source","test","manifest","config","migration","documentation","asset","other"]},"language":{"description":"The language, by the file's extension; absent when the extension names none.","type":"string","minLength":1},"lines":{"description":"Lines of text; absent for a file that is not text.","type":"integer","minimum":0},"technologies":{"description":"The technologies of the method catalogue the file belongs to, by the manifests of the packages around it and by its language; absent when there are none.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}}}}},"excluded":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","reason"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"reason":{"type":"string","minLength":1}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
+const schema101 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema102 = {"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"};
+const schema103 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const pattern9 = new RegExp("^[0-9a-f]{40}(?:[0-9a-f]{24})?$", "u");
 const pattern6 = new RegExp("^[0-9a-f]{64}$", "u");
-const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
+const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
 
-function validate30(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate31(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="inventory.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate30.evaluated;
+const evaluated0 = validate31.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -256,7 +256,7 @@ vErrors.push(err19);
 }
 errors++;
 }
-if(!pattern15.test(data6)){
+if(!pattern16.test(data6)){
 const err20 = {instancePath:instancePath+"/files/" + i0+"/path",schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err20];
@@ -291,7 +291,7 @@ vErrors.push(err22);
 }
 errors++;
 }
-if(!pattern15.test(data7)){
+if(!pattern16.test(data7)){
 const err23 = {instancePath:instancePath+"/files/" + i0+"/package",schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err23];
@@ -341,7 +341,7 @@ errors++;
 if(data5.category !== undefined){
 let data9 = data5.category;
 if(!((((((((data9 === "source") || (data9 === "test")) || (data9 === "manifest")) || (data9 === "config")) || (data9 === "migration")) || (data9 === "documentation")) || (data9 === "asset")) || (data9 === "other"))){
-const err27 = {instancePath:instancePath+"/files/" + i0+"/category",schemaPath:"#/properties/files/items/properties/category/enum",keyword:"enum",params:{allowedValues: schema93.properties.files.items.properties.category.enum},message:"must be equal to one of the allowed values"};
+const err27 = {instancePath:instancePath+"/files/" + i0+"/category",schemaPath:"#/properties/files/items/properties/category/enum",keyword:"enum",params:{allowedValues: schema100.properties.files.items.properties.category.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -558,7 +558,7 @@ vErrors.push(err43);
 }
 errors++;
 }
-if(!pattern15.test(data16)){
+if(!pattern16.test(data16)){
 const err44 = {instancePath:instancePath+"/excluded/" + i3+"/path",schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err44];
@@ -640,8 +640,8 @@ vErrors.push(err50);
 }
 errors++;
 }
-validate30.errors = vErrors;
+validate31.errors = vErrors;
 return errors === 0;
 }
-validate30.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate31.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 

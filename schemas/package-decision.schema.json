@@ -1,0 +1,75 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "package-decision.schema.json",
+    "title": "Delegated decision on a failed work package",
+    "description": "What the decision agent of an autonomous audit makes of one work package its verifier failed. Written by that agent only; the plugin's CLI checks it against the grant and its own rules and records it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "auditId",
+        "workPackageId",
+        "diffHash",
+        "outcome",
+        "reason",
+        "kind",
+        "fixWithinPaths",
+        "followUps"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "workPackageId": {
+            "$ref": "#/$defs/id"
+        },
+        "diffHash": {
+            "description": "Hash of the change that failed, as given in the brief.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "outcome": {
+            "description": "retry: the implementer revises the change. overrule: it is committed as it is, against the verifier. drop: the work package is given up.",
+            "enum": ["retry", "overrule", "drop"]
+        },
+        "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+        },
+        "kind": {
+            "description": "What the failure is about: the wording of a criterion, a criterion wider than the work, a small leftover, a real defect, or unclear.",
+            "enum": ["wording", "scope", "leftover", "defect", "unclear"]
+        },
+        "fixWithinPaths": {
+            "description": "True when changing only the package's own paths can meet every criterion.",
+            "type": "boolean"
+        },
+        "instructions": {
+            "description": "For a retry: what the implementer has to change.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+        },
+        "followUps": {
+            "description": "What a person should look at or do later because of this decision; empty when nothing.",
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        }
+    }
+}

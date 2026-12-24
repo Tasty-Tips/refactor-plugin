@@ -21,8 +21,29 @@ import {
     overruleFor,
     readDecisions,
 } from "./decisions.mjs";
+import {
+    MAX_FAILURES,
+    criteriaOutsidePaths,
+    failuresOf,
+    judgePackageDecision,
+    judgePlanDecision,
+    mustDrop,
+    overruleBars,
+    packageDecisionFile,
+    planDecisionFile,
+    verificationProblems,
+    wholePlanHash,
+} from "./delegation.mjs";
 import { RECONNAISSANCE, evidenceFile, reconnaissanceFile } from "./evidence.mjs";
-import { changedPaths, currentBranch, diffNames, isAncestor, workingDiff } from "./git.mjs";
+import {
+    changedPaths,
+    currentBranch,
+    diffNames,
+    isAncestor,
+    trackedFiles,
+    workingDiff,
+} from "./git.mjs";
+import { grantOf } from "./grants.mjs";
 import { canonicalJson } from "./hashing.mjs";
 import {
     DEFAULT_WAVE_SIZE,
@@ -51,6 +72,7 @@ const DEFAULT_MODELS = {
     architect: { model: "opus", effort: "high" },
     implementer: { model: "sonnet", effort: "high" },
     verifier: { model: "opus", effort: "high" },
+    decider: { model: "opus", effort: "high" },
 };
 
 const CONFIG_KEY = {
@@ -60,6 +82,7 @@ const CONFIG_KEY = {
     "refactoring-architect": "architect",
     "refactoring-implementer": "implementer",
     "refactoring-verifier": "verifier",
+    "refactoring-decider": "decider",
 };
 
 /**
@@ -588,11 +611,75 @@ const failedRecord = (root, audit, id, n) => {
 };
 
 /**
- * The judgement on one work package's verification record.
+ * @returns {Promise<any | null>} The verification that failed a work package, when that is
+ *   what failed it last and the record can be read.
+ */
+export async function failedVerification({ root, audit }, workPackage, entry) {
+    if (entry?.failedBy !== "verification") return null;
+    const rel = failedRecord(root, audit, workPackage.id, entry.verificationFailures);
+    return (await tryRead(join(root, rel), "verification", rel)).document;
+}
+
+/**
+ * The decision agent's file on the plan, judged.
  *
  * @returns {Promise<{ document: any, problems: string[] }>}
  */
-export async function loadVerification(context, workPackage, entry, log) {
+export async function loadPlanDecision(context, plan, log) {
+    const { root, audit } = context;
+    const rel = planDecisionFile(audit);
+    const { document, problems } = await tryRead(join(root, rel), "plan-decision", rel);
+    if (document) {
+        if (document.auditId !== audit.id) problems.push(`${rel}: auditId is not ${audit.id}`);
+        if (document.planHash !== wholePlanHash(context, plan))
+            problems.push(`${rel}: it judges another plan than the one that stands (planHash)`);
+        else
+            problems.push(...judgePlanDecision(plan, document).problems.map((p) => `${rel}: ${p}`));
+        problems.push(...provenanceProblems(log, rel, "refactoring-decider", () => false));
+    }
+    return { document, problems };
+}
+
+/** The same for its file on the last failure of a work package. */
+export async function loadPackageDecision({ root, audit }, workPackage, entry, log) {
+    const rel = packageDecisionFile(audit, workPackage.id, failuresOf(entry));
+    const { document, problems } = await tryRead(join(root, rel), "package-decision", rel);
+    if (document) {
+        if (document.auditId !== audit.id) problems.push(`${rel}: auditId is not ${audit.id}`);
+        if (document.workPackageId !== workPackage.id)
+            problems.push(`${rel}: workPackageId is not ${workPackage.id}`);
+        if (document.diffHash !== entry.failedDiffHash)
+            problems.push(`${rel}: it judges another change than the one that failed (diffHash)`);
+        problems.push(...provenanceProblems(log, rel, "refactoring-decider", () => false));
+    }
+    return { document, problems };
+}
+
+/** The checks an autonomous audit runs on a work package, for whoever judges what it can show. */
+const checksThatRun = (config) =>
+    (config.checks?.impacted ?? [])
+        .filter(({ needsServices }) => !needsServices)
+        .map(({ command }) => command)
+        .join("; ") || "none";
+
+/**
+ * The judgement on one work package's verification record.
+ *
+ * @param {import("./project.mjs").AuditContext} context
+ * @param {any} workPackage
+ * @param {any} entry
+ * @param {any[]} log
+ * @param {{ autonomous?: boolean }} [options] In an autonomous audit the record must also say
+ *   what the rules for a delegated decision rest on.
+ * @returns {Promise<{ document: any, problems: string[] }>}
+ */
+export async function loadVerification(
+    context,
+    workPackage,
+    entry,
+    log,
+    { autonomous = false } = {}
+) {
     const { root, audit } = context;
     const artifact = verificationFile(audit, workPackage.id);
     const { document, problems } = await tryRead(join(root, artifact), "verification", artifact);
@@ -607,6 +694,12 @@ export async function loadVerification(context, workPackage, entry, log) {
                 `${artifact}: ${workPackage.acceptanceCriteria.length} acceptance criteria, ${document.criteria.length} judged`
             );
         }
+        if (autonomous)
+            problems.push(
+                ...verificationProblems(root, document, workingDiff(root, workPackage.paths)).map(
+                    (problem) => `${artifact}: ${problem}`
+                )
+            );
         problems.push(...provenanceProblems(log, artifact, "refactoring-verifier", () => false));
     }
     return { document, problems };
@@ -615,14 +708,22 @@ export async function loadVerification(context, workPackage, entry, log) {
 /**
  * @param {import("./project.mjs").AuditContext} context An open audit.
  * @param {{ home?: string }} [options]
- * @returns {Promise<{ problems: string[], steps: Step[], next: string }>} What blocks the
- *   current stage's gate, what to do about it, and the stage `advance` would move to.
+ * @returns {Promise<{ problems: string[], steps: Step[], next: string, grant: any, stop?: { code: string, reason: string } }>}
+ *   What blocks the current stage's gate, what to do about it, and the stage `advance` would
+ *   move to. `grant` is the operator's grant of autonomous mode; `stop` is set when an audit
+ *   that runs under one cannot go on without the operator.
  */
 export async function inspect(context, { home } = {}) {
     const { root, audit, state } = context;
     const { stage } = state;
     const problems = await commonProblems(context);
     const steps = [];
+    const grant = await grantOf(context, { home });
+    const autonomous = grant.holds;
+    let stop =
+        autonomous && problems.length > 0
+            ? { code: "audit-invalid", reason: problems.join("; ") }
+            : undefined;
     const waveSize = context.config.waveSize ?? DEFAULT_WAVE_SIZE;
     /** At most a wave of agents at a time: the rest is named, and comes up when these are done. */
     const inWaves = (agents, what) => {
@@ -638,6 +739,8 @@ export async function inspect(context, { home } = {}) {
         problems,
         steps: problems.length === 0 ? [{ run: "advance" }] : steps,
         next,
+        grant,
+        ...(stop ? { stop } : {}),
     });
     if (stage === "preflight") return result("reconnaissance");
 
@@ -773,6 +876,15 @@ export async function inspect(context, { home } = {}) {
                 () => false
             )
         );
+        // Nobody will read the plan before it is decided on: a criterion that needs a file the
+        // work package may not change would fail its verification for good
+        if (autonomous && stage === "consolidation")
+            planOwn.push(
+                ...criteriaOutsidePaths(plan, trackedFiles(root)).map(
+                    ({ id, path }) =>
+                        `${audit.rel}/plan.json: a criterion of work package ${id} names ${path}, which is outside its paths: add it to paths if the change needs it, list it in readOnlyPaths if it is only read, or narrow the criterion`
+                )
+            );
     }
     // A declined plan is not going to be carried out: what is wrong with it blocks nothing
     if (!state.declined) problems.push(...planOwn);
@@ -805,6 +917,11 @@ export async function inspect(context, { home } = {}) {
                               `Earlier audits of this repository met the same code: ${earlier.join("; ")}. That is history, not a decision: judge each finding as it stands now.`,
                           ]
                         : []),
+                    ...(autonomous
+                        ? [
+                              `This audit runs without a person. A verifier without a shell judges each criterion from the diff, the code and these checks alone: ${checksThatRun(context.config)}. Write no criterion that needs another run, a service, a browser or a device, none that needs a change outside the package's paths, and none wider than the finding it answers. A file a criterion names and the package does not change goes into readOnlyPaths. Where tests are removed or moved, a criterion names the test that keeps each guarantee.`,
+                          ]
+                        : []),
                     `Result: write ${join(audit.dir, "plan.json")} in the format of ${schemaPath("plan")}, with auditId "${audit.id}", planVersion ${(plan?.planVersion ?? 0) + 1}, initiative ids I1, I2, ... and work package ids WP1, WP2, ...`,
                     ...redo(existsSync(join(audit.dir, "plan.json")) ? planOwn : []),
                 ])
@@ -816,7 +933,32 @@ export async function inspect(context, { home } = {}) {
     if (stage === "approval") {
         if (nothingPlanned) return result("close");
         const approval = await approvalProblems(context, { home });
-        if (approval.problems.length > 0 && problems.length === 0) {
+        if (approval.problems.length > 0 && problems.length === 0 && autonomous) {
+            const decision = await loadPlanDecision(context, plan, log);
+            if (decision.problems.length > 0) {
+                const hints = criteriaOutsidePaths(plan, trackedFiles(root));
+                steps.push(
+                    agentStep(context, "refactoring-decider", [
+                        `Audit ${audit.id}, decision on the plan. The operator granted this audit autonomous mode: you decide in their place, and it is recorded as decided by delegation.`,
+                        `Repository root: ${root}`,
+                        `The plan: ${audit.rel}/plan.json. The findings behind it: ${audit.rel}/discoveries/, their reviews: ${audit.rel}/reviews/ (open them with Read; a search does not look inside the audit folder).`,
+                        `Decide on each of these work packages: ${plan.workPackages.map(({ id }) => id).join(", ")}`,
+                        `Settle each of these conflicts: ${plan.consolidation.conflicts.map(({ id }) => id).join(", ") || "none"}`,
+                        `The checks that run on every work package, the only ones a criterion can rest on: ${checksThatRun(context.config)}`,
+                        ...(hints.length > 0
+                            ? [
+                                  `Criteria that name files outside their package's paths: ${hints.map(({ id, path }) => `${id}: ${path}`).join("; ")}`,
+                              ]
+                            : []),
+                        `Result: write ${join(root, planDecisionFile(audit))} in the format of ${schemaPath("plan-decision")}, with auditId "${audit.id}" and planHash "${wholePlanHash(context, plan)}"`,
+                        ...redo(
+                            existsSync(join(root, planDecisionFile(audit))) ? decision.problems : []
+                        ),
+                    ])
+                );
+            }
+            steps.push({ run: "decide" });
+        } else if (approval.problems.length > 0 && problems.length === 0) {
             steps.push(
                 { run: "digest" },
                 {
@@ -832,6 +974,8 @@ export async function inspect(context, { home } = {}) {
         ? { problems: [], workPackages: [] }
         : await approvalProblems(context, { home });
     problems.push(...approval.problems);
+    if (autonomous && !stop && approval.problems.length > 0)
+        stop = { code: "approval-void", reason: approval.problems.join("; ") };
     const active = approval.workPackages.find((wp) => wp.id === state.activeWorkPackage);
     const entry = active ? packageEntry(state, active.id) : undefined;
     // What the operator decided since the approval: work packages given up, and verifiers
@@ -847,26 +991,53 @@ export async function inspect(context, { home } = {}) {
         (wp) => !["verified", "dropped"].includes(statusOf(wp.id)) && !dropped.has(wp.id)
     );
     const unrecorded = [...dropped.keys()].filter((id) => statusOf(id) !== "dropped");
-    // Only the operator gives approved work up: a drop in the state that no typed decision
-    // stands behind is not one
+    // Only a recorded decision gives approved work up: a drop in the state that none stands
+    // behind is not one
     const undecided = state.workPackages
         .filter(({ id, status }) => status === "dropped" && !dropped.has(id))
         .map(({ id }) => id);
     if (undecided.length > 0 && decided.problems.length === 0) {
         problems.push(
-            `work package ${undecided.join(", ")} is marked as dropped, and the operator's decisions hold no drop of it`
+            `work package ${undecided.join(", ")} is marked as dropped, and the decisions on record hold no drop of it`
         );
     }
     const changed = outside(changedPaths(root), [artifactRoot(context.config)]);
     const stray = outside(changed, active ? active.paths : []);
-    if (stray.length > 0) problems.push(`changes outside the active work package: ${some(stray)}`);
+    if (stray.length > 0) {
+        problems.push(`changes outside the active work package: ${some(stray)}`);
+        // Nobody's to undo without a person: they are not the implementer's
+        if (autonomous && !stop)
+            stop = {
+                code: "stray-changes",
+                reason: `the working tree holds changes no work package made: ${some(stray)}`,
+            };
+    }
     if (unrecorded.length > 0) {
         problems.push(
-            `the operator dropped ${unrecorded.join(", ")}${unrecorded.length > 1 ? " (a dropped work package takes those that depend on it with it)" : ""}: not set aside yet`
+            `${dropped.delegated.has(unrecorded[0]) ? "a delegated decision" : "the operator"} dropped ${unrecorded.join(", ")}${unrecorded.length > 1 ? " (a dropped work package takes those that depend on it with it)" : ""}: not set aside yet`
         );
         if (stage !== "close" && approval.problems.length === 0) {
             steps.push({ run: "package drop" });
             return result(stage === "verification" ? "implementation" : "verification");
+        }
+    }
+
+    const failures = failuresOf(entry);
+    const overruledNow =
+        entry?.failedDiffHash !== undefined &&
+        overruleFor(decisions, active.id, entry.failedDiffHash) !== undefined;
+    if (autonomous && active && stage !== "close" && !overruledNow) {
+        const rule = mustDrop(
+            entry,
+            await failedVerification(context, active, entry),
+            state.autonomous?.grantedAt === grant.record.grantedAt
+                ? state.autonomous.giveUp
+                : undefined
+        );
+        if (rule) {
+            problems.push(`work package ${active.id} is to be given up: ${rule}`);
+            steps.push({ run: "decide" });
+            return result("verification");
         }
     }
 
@@ -904,6 +1075,54 @@ export async function inspect(context, { home } = {}) {
                     ? `the repository's checks, which passed before the audit, fail on it: read ${packageEvidence(audit, active.id, "checks.txt")} and fix the cause inside your paths. If the cause is not in your change and cannot be fixed inside your paths, change nothing and say so`
                     : `an independent verification failed it: read ${failedRecord(root, audit, active.id, entry?.verificationFailures)} and fix exactly what it names`;
             const ready = changed.length > stray.length || request.exists;
+            // In an autonomous audit every failed verification is decided on: another
+            // attempt, an overrule, or the end of the work package
+            if (
+                autonomous &&
+                failed &&
+                entry.failedBy === "verification" &&
+                !overruled &&
+                entry.retry?.failure !== failures
+            ) {
+                const decision = await loadPackageDecision(context, active, entry, log);
+                const verification = await failedVerification(context, active, entry);
+                const bars = overruleBars(entry, verification, workingDiff(root, active.paths));
+                const file = packageDecisionFile(audit, active.id, failures);
+                const refusals =
+                    decision.document && decision.problems.length === 0
+                        ? judgePackageDecision(decision.document, {
+                              entry,
+                              verification,
+                              diff: workingDiff(root, active.paths),
+                          })
+                        : decision.problems;
+                if (refusals.length > 0)
+                    steps.push(
+                        agentStep(context, "refactoring-decider", [
+                            `Audit ${audit.id}, decision on work package ${active.id} after failure ${failures} of at most ${MAX_FAILURES}: ${active.title}. The operator granted this audit autonomous mode: you decide in their place, and it is recorded as decided by delegation.`,
+                            `Repository root: ${root}`,
+                            `The change: ${packageEvidence(audit, active.id, "diff")} (diffHash "${entry.failedDiffHash}"). The checks: ${packageEvidence(audit, active.id, "checks.txt")}. The verification that failed it: ${failedRecord(root, audit, active.id, entry.verificationFailures)}. The plan: ${audit.rel}/plan.json.`,
+                            `The work package may change only: ${active.paths.join(", ")}`,
+                            `Acceptance criteria:`,
+                            ...active.acceptanceCriteria.map((c) => `- ${c}`),
+                            `Work packages that are dropped with it: ${
+                                [
+                                    ...droppedPackages(approval.workPackages, [
+                                        { kind: "drop", workPackageId: active.id, reason: "-" },
+                                    ]).keys(),
+                                ]
+                                    .filter((id) => id !== active.id)
+                                    .join(", ") || "none"
+                            }`,
+                            `retry is ${failures >= MAX_FAILURES ? "not possible: the maximum of attempts is reached" : "possible when a change inside its paths can meet every criterion"}.`,
+                            `overrule is ${bars.length > 0 ? `not possible: ${bars.join("; ")}` : "possible when the failure is about wording, scope or a small leftover"}.`,
+                            `Result: write ${join(root, file)} in the format of ${schemaPath("package-decision")}, with auditId "${audit.id}", workPackageId "${active.id}" and that diffHash`,
+                            ...redo(existsSync(join(root, file)) ? refusals : []),
+                        ])
+                    );
+                steps.push({ run: "decide" });
+                return result("verification");
+            }
             if (request.problems.length === 0 && (overruled || (ready && !failed)))
                 steps.push({ run: "package check" });
             else {
@@ -923,6 +1142,9 @@ export async function inspect(context, { home } = {}) {
                         `The commit gets the subject "${commitMessage(audit, active)}". Only when a criterion asks the commit message to say more, put that text in "commitBody" of the same request ("operations" may be empty): facts about this change in short lines, no trailers.`,
                         ...(failed
                             ? [
+                                  ...(autonomous && entry.retry?.failure === failures
+                                      ? [`What to change: ${entry.retry.instructions}`]
+                                      : []),
                                   `Your earlier change is still in the working tree, and ${failure}.${entry?.failedBy === "checks" ? "" : " The same change is not accepted again."}`,
                               ]
                             : []),
@@ -936,7 +1158,7 @@ export async function inspect(context, { home } = {}) {
                     ]),
                     { run: "package check" }
                 );
-                if (failed) {
+                if (failed && !autonomous) {
                     steps.push({
                         note: `work package ${active.id} failed ${entry.failedBy === "checks" ? "the repository's checks" : `its verification (${entry.verificationFailures} so far)`}. Only the operator can end this another way, by typing ${entry.failedBy === "checks" ? "" : `/refactor:overrule ${active.id} <reason> (commit the change as it is, against the verifier) or `}/refactor:drop ${active.id} <reason> (give the work package up; its change is kept as a diff and undone)`,
                     });
@@ -953,7 +1175,7 @@ export async function inspect(context, { home } = {}) {
             const overruled = overruleFor(decisions, active.id, entry.diffHash) !== undefined;
             const verification = overruled
                 ? { problems: [] }
-                : await loadVerification(context, active, entry, log);
+                : await loadVerification(context, active, entry, log, { autonomous });
             if (verification.problems.length > 0) {
                 steps.push(
                     agentStep(context, "refactoring-verifier", [
@@ -974,6 +1196,11 @@ export async function inspect(context, { home } = {}) {
                         `Acceptance criteria, one entry each and in this order:`,
                         ...active.acceptanceCriteria.map((c) => `- ${c}`),
                         `The plan is ${audit.rel}/plan.json.`,
+                        ...(autonomous
+                            ? [
+                                  "This audit runs without a person, and what happens after a fail follows from your record: `regressions`, `lostTests` and `doubts` are required, each an empty list when there is nothing. Name every test the diff removes, renames or weakens in `lostTests`, with the test that keeps its guarantee (look for it; null when there is none). Put a doubt about authentication, row-level security, permissions, data loss, migrations, privacy or allergens in `doubts` only when this change gives rise to it.",
+                              ]
+                            : []),
                         `Result: write ${join(root, verificationFile(audit, active.id))} in the format of ${schemaPath("verification")}, with auditId "${audit.id}", workPackageId "${active.id}" and that diffHash.`,
                         ...redo(
                             existsSync(join(root, verificationFile(audit, active.id)))
@@ -1004,7 +1231,19 @@ export async function inspect(context, { home } = {}) {
     } else {
         const regressed = regressions(state.baseline, state.closing);
         problems.push(...regressed);
-        if (regressed.length > 0)
+        const own =
+            autonomous && state.autonomous?.grantedAt === grant.record.grantedAt
+                ? state.autonomous
+                : undefined;
+        if (regressed.length > 0 && autonomous && (own?.closingRuns ?? 0) < 2)
+            // Once more: a check that stumbled must not keep the audit open all night
+            steps.push({ run: "report" });
+        else if (regressed.length > 0 && autonomous)
+            stop ??= {
+                code: "closing-checks-failed",
+                reason: `${regressed.join("; ")}. The verified work packages are committed on the local branch; the audit is not closed`,
+            };
+        else if (regressed.length > 0)
             steps.push({
                 note: "a check that passed before the audit fails now: the audit cannot close",
             });

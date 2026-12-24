@@ -1,17 +1,17 @@
 // Generated from schemas/session-marker.schema.json by scripts/dev/generate-validators.mjs. Do not edit.
 "use strict";
-export const validate = validate39;
-export default validate39;
-const schema147 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"session-marker.schema.json","title":"Session marker","description":"Left by the plugin's prompt hook when a session runs one of the plugin's commands: proof that the hooks were on in that session. Lives outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","sessionId","pluginVersion","at"],"properties":{"schemaVersion":{"const":1},"sessionId":{"type":"string","pattern":"^[A-Za-z0-9_-]{8,128}$"},"pluginVersion":{"type":"string","pattern":"^\\d+\\.\\d+\\.\\d+$"},"at":{"type":"string","minLength":1}}};
-const pattern113 = new RegExp("^[A-Za-z0-9_-]{8,128}$", "u");
-const pattern19 = new RegExp("^\\d+\\.\\d+\\.\\d+$", "u");
+export const validate = validate42;
+export default validate42;
+const schema164 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"session-marker.schema.json","title":"Session marker","description":"Left by the plugin's prompt hook when a session runs one of the plugin's commands: proof that the hooks were on in that session. Lives outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","sessionId","pluginVersion","at"],"properties":{"schemaVersion":{"const":1},"sessionId":{"type":"string","pattern":"^[A-Za-z0-9_-]{8,128}$"},"pluginVersion":{"type":"string","pattern":"^\\d+\\.\\d+\\.\\d+$"},"at":{"type":"string","minLength":1}}};
+const pattern128 = new RegExp("^[A-Za-z0-9_-]{8,128}$", "u");
+const pattern20 = new RegExp("^\\d+\\.\\d+\\.\\d+$", "u");
 import func2 from "./runtime/ucs2length.mjs";
 
-function validate39(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate42(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="session-marker.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate39.evaluated;
+const evaluated0 = validate42.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -86,7 +86,7 @@ errors++;
 if(data.sessionId !== undefined){
 let data1 = data.sessionId;
 if(typeof data1 === "string"){
-if(!pattern113.test(data1)){
+if(!pattern128.test(data1)){
 const err6 = {instancePath:instancePath+"/sessionId",schemaPath:"#/properties/sessionId/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{8,128}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{8,128}$"+"\""};
 if(vErrors === null){
 vErrors = [err6];
@@ -111,7 +111,7 @@ errors++;
 if(data.pluginVersion !== undefined){
 let data2 = data.pluginVersion;
 if(typeof data2 === "string"){
-if(!pattern19.test(data2)){
+if(!pattern20.test(data2)){
 const err8 = {instancePath:instancePath+"/pluginVersion",schemaPath:"#/properties/pluginVersion/pattern",keyword:"pattern",params:{pattern: "^\\d+\\.\\d+\\.\\d+$"},message:"must match pattern \""+"^\\d+\\.\\d+\\.\\d+$"+"\""};
 if(vErrors === null){
 vErrors = [err8];
@@ -169,8 +169,8 @@ vErrors.push(err12);
 }
 errors++;
 }
-validate39.errors = vErrors;
+validate42.errors = vErrors;
 return errors === 0;
 }
-validate39.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate42.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 

@@ -1,21 +1,21 @@
 // Generated from schemas/plan.schema.json by scripts/dev/generate-validators.mjs. Do not edit.
 "use strict";
-export const validate = validate32;
-export default validate32;
-const schema101 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"plan.schema.json","title":"Refactoring plan","description":"Initiatives built from accepted findings, and the bounded work packages that carry them out, with what consolidation did to the findings on the way (merged, in conflict, kept apart). Written by the architect only; the operator approves a selection of it by digest.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","planVersion","consolidation","initiatives","workPackages","deferred"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"planVersion":{"type":"integer","minimum":1},"consolidation":{"description":"What the architect made of findings that concern the same code, across all assignments. Nothing here is decided silently: a merge names what was merged, a conflict is left to the operator.","type":"object","additionalProperties":false,"required":["merges","conflicts","distinct"],"properties":{"merges":{"description":"Findings that describe one cause. The plan holds the finding they are merged into; the others are recorded here and nowhere else in the plan.","type":"array","items":{"type":"object","additionalProperties":false,"required":["into","findingIds","reason"],"properties":{"into":{"description":"The accepted finding that stands for the cause.","$ref":"#/$defs/id"},"findingIds":{"description":"The accepted findings that restate it.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"reason":{"type":"string","minLength":1}}}},"conflicts":{"description":"Accepted findings whose recommendations cannot both be carried out. The plan shows each with its options; none of the options is recommended, and at most one can be selected.","type":"array","items":{"type":"object","additionalProperties":false,"required":["id","findingIds","summary","options"],"properties":{"id":{"$ref":"#/$defs/id"},"findingIds":{"type":"array","minItems":2,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"summary":{"description":"What the findings disagree on.","type":"string","minLength":1},"options":{"description":"The ways out, each with what it costs. An option that the plan can carry out names its initiative; one without an initiative (doing nothing, something outside the audit) only describes.","type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["description"],"properties":{"description":{"type":"string","minLength":1},"initiativeId":{"$ref":"#/$defs/id"}}}}}}},"distinct":{"description":"Findings that cite the same code and are neither one cause nor in conflict, with the reason.","type":"array","items":{"type":"object","additionalProperties":false,"required":["findingIds","reason"],"properties":{"findingIds":{"type":"array","minItems":2,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"reason":{"type":"string","minLength":1}}}}}},"initiatives":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","title","objective","findingIds","alternatives","chosenDesign","risks","prevention","recommended"],"properties":{"id":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"objective":{"type":"string","minLength":1},"findingIds":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"alternatives":{"description":"The options weighed, doing nothing among them.","type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["option","tradeoff"],"properties":{"option":{"type":"string","minLength":1},"tradeoff":{"type":"string","minLength":1}}}},"chosenDesign":{"type":"string","minLength":1},"risks":{"type":"array","items":{"type":"string","minLength":1}},"prevention":{"description":"What would keep the cause from coming back, for the operator to judge; no work package carries it out unless it says so. Empty when nothing is worth its upkeep.","type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","proposal"],"properties":{"kind":{"description":"In order of preference: the type system, a deterministic check (a lint rule, an architecture constraint, a compiler option), a shared implementation, a test, documentation, and last an instruction to people or agents.","enum":["type-system","tooling","shared-code","test","documentation","instructions"]},"proposal":{"type":"string","minLength":1}}}},"recommended":{"type":"boolean","description":"True puts the initiative in the plan's recommended group, which is what is put forward when the operator names no selection; false in the optional group."}}}},"workPackages":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","initiativeId","findingIds","title","paths","dependsOn","acceptanceCriteria","rollback"],"properties":{"id":{"$ref":"#/$defs/id"},"initiativeId":{"$ref":"#/$defs/id"},"findingIds":{"description":"The findings of the initiative that this work package answers. Accepted findings of type refactoring only: a report-only finding is never carried out by a work package.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"title":{"type":"string","minLength":1},"paths":{"description":"The only paths the implementer may change: files, or directories ending in a slash.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"dependsOn":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"acceptanceCriteria":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"rollback":{"type":"string","minLength":1}}}},"deferred":{"description":"Accepted findings left out of every initiative, each with the reason.","type":"array","items":{"type":"object","additionalProperties":false,"required":["findingId","reason"],"properties":{"findingId":{"$ref":"#/$defs/id"},"reason":{"type":"string","minLength":1}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
-const schema102 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
-const schema114 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+export const validate = validate35;
+export default validate35;
+const schema116 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"plan.schema.json","title":"Refactoring plan","description":"Initiatives built from accepted findings, and the bounded work packages that carry them out, with what consolidation did to the findings on the way (merged, in conflict, kept apart). Written by the architect only; the operator approves a selection of it by digest.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","planVersion","consolidation","initiatives","workPackages","deferred"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"planVersion":{"type":"integer","minimum":1},"consolidation":{"description":"What the architect made of findings that concern the same code, across all assignments. Nothing here is decided silently: a merge names what was merged, a conflict is left to the operator.","type":"object","additionalProperties":false,"required":["merges","conflicts","distinct"],"properties":{"merges":{"description":"Findings that describe one cause. The plan holds the finding they are merged into; the others are recorded here and nowhere else in the plan.","type":"array","items":{"type":"object","additionalProperties":false,"required":["into","findingIds","reason"],"properties":{"into":{"description":"The accepted finding that stands for the cause.","$ref":"#/$defs/id"},"findingIds":{"description":"The accepted findings that restate it.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"reason":{"type":"string","minLength":1}}}},"conflicts":{"description":"Accepted findings whose recommendations cannot both be carried out. The plan shows each with its options; none of the options is recommended, and at most one can be selected.","type":"array","items":{"type":"object","additionalProperties":false,"required":["id","findingIds","summary","options"],"properties":{"id":{"$ref":"#/$defs/id"},"findingIds":{"type":"array","minItems":2,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"summary":{"description":"What the findings disagree on.","type":"string","minLength":1},"options":{"description":"The ways out, each with what it costs. An option that the plan can carry out names its initiative; one without an initiative (doing nothing, something outside the audit) only describes.","type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["description"],"properties":{"description":{"type":"string","minLength":1},"initiativeId":{"$ref":"#/$defs/id"}}}}}}},"distinct":{"description":"Findings that cite the same code and are neither one cause nor in conflict, with the reason.","type":"array","items":{"type":"object","additionalProperties":false,"required":["findingIds","reason"],"properties":{"findingIds":{"type":"array","minItems":2,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"reason":{"type":"string","minLength":1}}}}}},"initiatives":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","title","objective","findingIds","alternatives","chosenDesign","risks","prevention","recommended"],"properties":{"id":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"objective":{"type":"string","minLength":1},"findingIds":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"alternatives":{"description":"The options weighed, doing nothing among them.","type":"array","minItems":2,"items":{"type":"object","additionalProperties":false,"required":["option","tradeoff"],"properties":{"option":{"type":"string","minLength":1},"tradeoff":{"type":"string","minLength":1}}}},"chosenDesign":{"type":"string","minLength":1},"risks":{"type":"array","items":{"type":"string","minLength":1}},"prevention":{"description":"What would keep the cause from coming back, for the operator to judge; no work package carries it out unless it says so. Empty when nothing is worth its upkeep.","type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","proposal"],"properties":{"kind":{"description":"In order of preference: the type system, a deterministic check (a lint rule, an architecture constraint, a compiler option), a shared implementation, a test, documentation, and last an instruction to people or agents.","enum":["type-system","tooling","shared-code","test","documentation","instructions"]},"proposal":{"type":"string","minLength":1}}}},"recommended":{"type":"boolean","description":"True puts the initiative in the plan's recommended group, which is what is put forward when the operator names no selection; false in the optional group."}}}},"workPackages":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","initiativeId","findingIds","title","paths","dependsOn","acceptanceCriteria","rollback"],"properties":{"id":{"$ref":"#/$defs/id"},"initiativeId":{"$ref":"#/$defs/id"},"findingIds":{"description":"The findings of the initiative that this work package answers. Accepted findings of type refactoring only: a report-only finding is never carried out by a work package.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"title":{"type":"string","minLength":1},"paths":{"description":"The only paths the implementer may change: files, or directories ending in a slash.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"dependsOn":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"acceptanceCriteria":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"rollback":{"type":"string","minLength":1},"readOnlyPaths":{"description":"Files outside `paths` that an acceptance criterion names although the work package does not change them.","type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}}}}},"deferred":{"description":"Accepted findings left out of every initiative, each with the reason.","type":"array","items":{"type":"object","additionalProperties":false,"required":["findingId","reason"],"properties":{"findingId":{"$ref":"#/$defs/id"},"reason":{"type":"string","minLength":1}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
+const schema117 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema129 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const func1 = Object.prototype.hasOwnProperty;
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
-const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
+const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
 
-function validate32(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate35(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="plan.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate32.evaluated;
+const evaluated0 = validate35.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -1062,7 +1062,7 @@ vErrors.push(err85);
 errors++;
 }
 for(const key6 in data26){
-if(!(func1.call(schema101.properties.initiatives.items.properties, key6))){
+if(!(func1.call(schema116.properties.initiatives.items.properties, key6))){
 const err86 = {instancePath:instancePath+"/initiatives/" + i10,schemaPath:"#/properties/initiatives/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key6},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err86];
@@ -1470,7 +1470,7 @@ errors++;
 if(data40.kind !== undefined){
 let data41 = data40.kind;
 if(!((((((data41 === "type-system") || (data41 === "tooling")) || (data41 === "shared-code")) || (data41 === "test")) || (data41 === "documentation")) || (data41 === "instructions"))){
-const err118 = {instancePath:instancePath+"/initiatives/" + i10+"/prevention/" + i15+"/kind",schemaPath:"#/properties/initiatives/items/properties/prevention/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema101.properties.initiatives.items.properties.prevention.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err118 = {instancePath:instancePath+"/initiatives/" + i10+"/prevention/" + i15+"/kind",schemaPath:"#/properties/initiatives/items/properties/prevention/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema116.properties.initiatives.items.properties.prevention.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err118];
 }
@@ -1653,7 +1653,7 @@ vErrors.push(err133);
 errors++;
 }
 for(const key9 in data45){
-if(!((((((((key9 === "id") || (key9 === "initiativeId")) || (key9 === "findingIds")) || (key9 === "title")) || (key9 === "paths")) || (key9 === "dependsOn")) || (key9 === "acceptanceCriteria")) || (key9 === "rollback"))){
+if(!(func1.call(schema116.properties.workPackages.items.properties, key9))){
 const err134 = {instancePath:instancePath+"/workPackages/" + i16,schemaPath:"#/properties/workPackages/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key9},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err134];
@@ -1867,7 +1867,7 @@ vErrors.push(err150);
 }
 errors++;
 }
-if(!pattern15.test(data52)){
+if(!pattern16.test(data52)){
 const err151 = {instancePath:instancePath+"/workPackages/" + i16+"/paths/" + i19,schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err151];
@@ -2068,9 +2068,15 @@ vErrors.push(err165);
 errors++;
 }
 }
-}
-else {
-const err166 = {instancePath:instancePath+"/workPackages/" + i16,schemaPath:"#/properties/workPackages/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data45.readOnlyPaths !== undefined){
+let data58 = data45.readOnlyPaths;
+if(Array.isArray(data58)){
+const len17 = data58.length;
+for(let i24=0; i24<len17; i24++){
+let data59 = data58[i24];
+if(typeof data59 === "string"){
+if(func2(data59) < 1){
+const err166 = {instancePath:instancePath+"/workPackages/" + i16+"/readOnlyPaths/" + i24,schemaPath:"#/$defs/repositoryPath/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err166];
 }
@@ -2079,10 +2085,8 @@ vErrors.push(err166);
 }
 errors++;
 }
-}
-}
-else {
-const err167 = {instancePath:instancePath+"/workPackages",schemaPath:"#/properties/workPackages/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(!pattern16.test(data59)){
+const err167 = {instancePath:instancePath+"/workPackages/" + i16+"/readOnlyPaths/" + i24,schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err167];
 }
@@ -2092,15 +2096,8 @@ vErrors.push(err167);
 errors++;
 }
 }
-if(data.deferred !== undefined){
-let data58 = data.deferred;
-if(Array.isArray(data58)){
-const len17 = data58.length;
-for(let i24=0; i24<len17; i24++){
-let data59 = data58[i24];
-if(data59 && typeof data59 == "object" && !Array.isArray(data59)){
-if(data59.findingId === undefined){
-const err168 = {instancePath:instancePath+"/deferred/" + i24,schemaPath:"#/properties/deferred/items/required",keyword:"required",params:{missingProperty: "findingId"},message:"must have required property '"+"findingId"+"'"};
+else {
+const err168 = {instancePath:instancePath+"/workPackages/" + i16+"/readOnlyPaths/" + i24,schemaPath:"#/$defs/repositoryPath/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err168];
 }
@@ -2109,8 +2106,15 @@ vErrors.push(err168);
 }
 errors++;
 }
-if(data59.reason === undefined){
-const err169 = {instancePath:instancePath+"/deferred/" + i24,schemaPath:"#/properties/deferred/items/required",keyword:"required",params:{missingProperty: "reason"},message:"must have required property '"+"reason"+"'"};
+}
+let i25 = data58.length;
+let j7;
+if(i25 > 1){
+outer7:
+for(;i25--;){
+for(j7 = i25; j7--;){
+if(func0(data58[i25], data58[j7])){
+const err169 = {instancePath:instancePath+"/workPackages/" + i16+"/readOnlyPaths",schemaPath:"#/properties/workPackages/items/properties/readOnlyPaths/uniqueItems",keyword:"uniqueItems",params:{i: i25, j: j7},message:"must NOT have duplicate items (items ## "+j7+" and "+i25+" are identical)"};
 if(vErrors === null){
 vErrors = [err169];
 }
@@ -2118,10 +2122,14 @@ else {
 vErrors.push(err169);
 }
 errors++;
+break outer7;
 }
-for(const key10 in data59){
-if(!((key10 === "findingId") || (key10 === "reason"))){
-const err170 = {instancePath:instancePath+"/deferred/" + i24,schemaPath:"#/properties/deferred/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key10},message:"must NOT have additional properties"};
+}
+}
+}
+}
+else {
+const err170 = {instancePath:instancePath+"/workPackages/" + i16+"/readOnlyPaths",schemaPath:"#/properties/workPackages/items/properties/readOnlyPaths/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err170];
 }
@@ -2131,11 +2139,9 @@ vErrors.push(err170);
 errors++;
 }
 }
-if(data59.findingId !== undefined){
-let data60 = data59.findingId;
-if(typeof data60 === "string"){
-if(func2(data60) > 80){
-const err171 = {instancePath:instancePath+"/deferred/" + i24+"/findingId",schemaPath:"#/$defs/id/maxLength",keyword:"maxLength",params:{limit: 80},message:"must NOT have more than 80 characters"};
+}
+else {
+const err171 = {instancePath:instancePath+"/workPackages/" + i16,schemaPath:"#/properties/workPackages/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err171];
 }
@@ -2144,8 +2150,10 @@ vErrors.push(err171);
 }
 errors++;
 }
-if(!pattern4.test(data60)){
-const err172 = {instancePath:instancePath+"/deferred/" + i24+"/findingId",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._-]*$"+"\""};
+}
+}
+else {
+const err172 = {instancePath:instancePath+"/workPackages",schemaPath:"#/properties/workPackages/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err172];
 }
@@ -2155,8 +2163,15 @@ vErrors.push(err172);
 errors++;
 }
 }
-else {
-const err173 = {instancePath:instancePath+"/deferred/" + i24+"/findingId",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.deferred !== undefined){
+let data60 = data.deferred;
+if(Array.isArray(data60)){
+const len18 = data60.length;
+for(let i26=0; i26<len18; i26++){
+let data61 = data60[i26];
+if(data61 && typeof data61 == "object" && !Array.isArray(data61)){
+if(data61.findingId === undefined){
+const err173 = {instancePath:instancePath+"/deferred/" + i26,schemaPath:"#/properties/deferred/items/required",keyword:"required",params:{missingProperty: "findingId"},message:"must have required property '"+"findingId"+"'"};
 if(vErrors === null){
 vErrors = [err173];
 }
@@ -2165,12 +2180,8 @@ vErrors.push(err173);
 }
 errors++;
 }
-}
-if(data59.reason !== undefined){
-let data61 = data59.reason;
-if(typeof data61 === "string"){
-if(func2(data61) < 1){
-const err174 = {instancePath:instancePath+"/deferred/" + i24+"/reason",schemaPath:"#/properties/deferred/items/properties/reason/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(data61.reason === undefined){
+const err174 = {instancePath:instancePath+"/deferred/" + i26,schemaPath:"#/properties/deferred/items/required",keyword:"required",params:{missingProperty: "reason"},message:"must have required property '"+"reason"+"'"};
 if(vErrors === null){
 vErrors = [err174];
 }
@@ -2179,9 +2190,9 @@ vErrors.push(err174);
 }
 errors++;
 }
-}
-else {
-const err175 = {instancePath:instancePath+"/deferred/" + i24+"/reason",schemaPath:"#/properties/deferred/items/properties/reason/type",keyword:"type",params:{type: "string"},message:"must be string"};
+for(const key10 in data61){
+if(!((key10 === "findingId") || (key10 === "reason"))){
+const err175 = {instancePath:instancePath+"/deferred/" + i26,schemaPath:"#/properties/deferred/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key10},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err175];
 }
@@ -2191,9 +2202,11 @@ vErrors.push(err175);
 errors++;
 }
 }
-}
-else {
-const err176 = {instancePath:instancePath+"/deferred/" + i24,schemaPath:"#/properties/deferred/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data61.findingId !== undefined){
+let data62 = data61.findingId;
+if(typeof data62 === "string"){
+if(func2(data62) > 80){
+const err176 = {instancePath:instancePath+"/deferred/" + i26+"/findingId",schemaPath:"#/$defs/id/maxLength",keyword:"maxLength",params:{limit: 80},message:"must NOT have more than 80 characters"};
 if(vErrors === null){
 vErrors = [err176];
 }
@@ -2202,10 +2215,8 @@ vErrors.push(err176);
 }
 errors++;
 }
-}
-}
-else {
-const err177 = {instancePath:instancePath+"/deferred",schemaPath:"#/properties/deferred/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(!pattern4.test(data62)){
+const err177 = {instancePath:instancePath+"/deferred/" + i26+"/findingId",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._-]*$"+"\""};
 if(vErrors === null){
 vErrors = [err177];
 }
@@ -2215,9 +2226,8 @@ vErrors.push(err177);
 errors++;
 }
 }
-}
 else {
-const err178 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err178 = {instancePath:instancePath+"/deferred/" + i26+"/findingId",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err178];
 }
@@ -2226,8 +2236,69 @@ vErrors.push(err178);
 }
 errors++;
 }
-validate32.errors = vErrors;
+}
+if(data61.reason !== undefined){
+let data63 = data61.reason;
+if(typeof data63 === "string"){
+if(func2(data63) < 1){
+const err179 = {instancePath:instancePath+"/deferred/" + i26+"/reason",schemaPath:"#/properties/deferred/items/properties/reason/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err179];
+}
+else {
+vErrors.push(err179);
+}
+errors++;
+}
+}
+else {
+const err180 = {instancePath:instancePath+"/deferred/" + i26+"/reason",schemaPath:"#/properties/deferred/items/properties/reason/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err180];
+}
+else {
+vErrors.push(err180);
+}
+errors++;
+}
+}
+}
+else {
+const err181 = {instancePath:instancePath+"/deferred/" + i26,schemaPath:"#/properties/deferred/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err181];
+}
+else {
+vErrors.push(err181);
+}
+errors++;
+}
+}
+}
+else {
+const err182 = {instancePath:instancePath+"/deferred",schemaPath:"#/properties/deferred/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err182];
+}
+else {
+vErrors.push(err182);
+}
+errors++;
+}
+}
+}
+else {
+const err183 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err183];
+}
+else {
+vErrors.push(err183);
+}
+errors++;
+}
+validate35.errors = vErrors;
 return errors === 0;
 }
-validate32.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate35.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
