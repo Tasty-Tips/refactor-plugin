@@ -2,6 +2,18 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
+## 0.1.1 (2026-12-24)
+
+- A project whose checks run Prettier over the whole repository (`prettier --check .`) no
+  longer fails every work package on the audit's own files. Preflight writes a
+  `.prettierrc` in the artifact root that leaves the audits' Markdown alone and judges their
+  JSON as it is written; it is committed with the audit, so the project's CI passes too. A
+  `.prettierrc` the project already has there is left as it is.
+
+Upgrading: finish or give up any open audit first, since an audit goes on only under the
+version it started on. To get past the failed check in an open 0.1.0 audit, see
+"check failed" under Troubleshooting in the README.
+
 ## 0.1.0 (2026-12-22)
 
 The first release: every stage of an audit, twenty discovery methods, an approval only the

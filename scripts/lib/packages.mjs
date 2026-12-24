@@ -25,7 +25,7 @@ import {
 } from "./git.mjs";
 import { textHash } from "./hashing.mjs";
 import { ignoresCase, underPath } from "./paths.mjs";
-import { Problems, artifactRoot, saveState, writeText } from "./project.mjs";
+import { FORMAT_SETTINGS, Problems, artifactRoot, saveState, writeText } from "./project.mjs";
 import { readLog } from "./readlog.mjs";
 import { applyRequest, loadRequest } from "./requests.mjs";
 import {
@@ -339,7 +339,9 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
     }
     const paths = changedPaths(root).filter(
         (path) =>
-            underPath(path, audit.rel) || active.paths.some((prefix) => underPath(path, prefix))
+            underPath(path, audit.rel) ||
+            path === `${artifactRoot(config)}/${FORMAT_SETTINGS}` ||
+            active.paths.some((prefix) => underPath(path, prefix))
     );
     return finish(commitPaths(root, paths, message));
 }

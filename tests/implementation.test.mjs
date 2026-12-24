@@ -639,6 +639,23 @@ test("a check may reformat what the work package changed: the diff of record is 
     assert.match(git(root, "show", "HEAD", "--", FORMAT), /^\+\/\/ formatted$/m);
 });
 
+test("the settings for the audits' own files are committed with the work package", async () => {
+    const { root } = await fixture("implementation");
+    const settings = "docs/refactoring/.prettierrc";
+    writeFileSync(join(root, settings), "{}\n");
+    removeDeadExport(root);
+    await ok(root, "package", "check");
+    await ok(root, "advance");
+    writeAs(
+        root,
+        "refactoring-verifier",
+        VERIFICATION,
+        verification(entryOf(root, "WP1").diffHash)
+    );
+    await ok(root, "package", "settle");
+    assert.equal(git(root, "show", `HEAD:${settings}`), "{}");
+});
+
 test("a check that changes a file the work package did not is refused", async () => {
     const { root } = await fixture("implementation", undefined, {
         name: "stray-formatter",

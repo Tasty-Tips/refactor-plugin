@@ -1,6 +1,6 @@
 {
     "name": "refactor",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Repository-wide refactoring audits: independent discovery with coverage tracking, cross-review, an approved plan, verified implementation and a retrospective.",
     "author": {
         "name": "TastyTips"

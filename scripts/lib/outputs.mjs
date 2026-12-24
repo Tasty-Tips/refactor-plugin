@@ -13,7 +13,14 @@ import { coverageDocument, reconcile } from "./coverage.mjs";
 import { retireDecisions } from "./decisions.mjs";
 import { changedPaths, commitPaths, trackedFiles } from "./git.mjs";
 import { underPath } from "./paths.mjs";
-import { Problems, saveState, writeArtifact, writeText } from "./project.mjs";
+import {
+    FORMAT_SETTINGS,
+    Problems,
+    artifactRoot,
+    saveState,
+    writeArtifact,
+    writeText,
+} from "./project.mjs";
 import { buildMarkdown } from "./report.mjs";
 import { advance, documents, inspect, moveTo } from "./stages.mjs";
 
@@ -73,10 +80,15 @@ async function closeAudit(context, { home, now = new Date() } = {}) {
     moveTo(context, "closed", now);
     await saveState(context);
     await writeSummary(context, { home });
-    // This audit's folder and the backlog: nothing else under the artifact root is the
-    // audit's to commit
+    // This audit's folder, the backlog and the format settings: nothing else under the
+    // artifact root is the audit's to commit
     const backlogRel = backlogPath(config);
-    const own = [audit.rel, backlogRel, backlogRel.replace(/\.json$/, ".md")];
+    const own = [
+        audit.rel,
+        backlogRel,
+        backlogRel.replace(/\.json$/, ".md"),
+        `${artifactRoot(config)}/${FORMAT_SETTINGS}`,
+    ];
     const paths = changedPaths(root).filter((path) => own.some((rel) => underPath(path, rel)));
     try {
         if (paths.length > 0) commitPaths(root, paths, `refactor: close audit ${audit.id}`);

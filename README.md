@@ -4,7 +4,7 @@ A Claude Code plugin for repository-wide refactoring audits: independent horizon
 vertical discovery with coverage tracking, cross-review of every finding, a plan the operator
 approves, verified implementation in bounded work packages, and a retrospective.
 
-**Status:** 0.1.0 (2026-12-22), the first release. Every stage of an audit runs end to end and the bookkeeping
+**Status:** 0.1.1 (2026-12-24). Every stage of an audit runs end to end and the bookkeeping
 is complete: preflight, inventory, assignments, derived coverage, a sealed state, a backlog
 across audits and generated documents. Discovery has twenty methods, each with seeded
 defects to prove it on, and can be run one method at a time (`/refactor:analyze`). Review and planning are
@@ -622,6 +622,11 @@ Running the evals and what they cost: [DEPENDENCIES.md](DEPENDENCIES.md), "Runni
 - **"its seal does not match its content".** Something other than the CLI changed
   `state.json`. Restore the file from git (`git checkout -- <file>` when it was committed
   with a work package) or start a new audit; the CLI will not guess which parts to trust.
+- **"check failed … prettier --check ." and the output names only the audit's own files.**
+  An audit started on 0.1.0, which did not write Prettier settings for its files. Do not
+  upgrade or change `.prettierignore` while it is open. Put this in
+  `<artifactRoot>/audits/<audit-id>/.prettierrc` and let the audit continue:
+  `{ "requirePragma": true, "overrides": [{ "files": "*.json", "options": { "parser": "json-stringify" } }] }`
 - **"the plugin's hooks left no record of session …".** The session runs without the
   plugin's hooks (`disableAllHooks`, a disabled plugin, a plugin loaded after the session
   started). Enable it, run `/reload-plugins`, and type `/refactor:audit` again.

@@ -163,6 +163,31 @@ export const artifactRoot = (config) =>
 /** The practices document's name, beside the backlog. */
 export const PRACTICES = "practices.md";
 
+/**
+ * Prettier's settings for the artifact root. A project's own `prettier --check .` reads the
+ * audit's files too, and failed every work package on files no implementer may touch. An
+ * ignore file only counts at the repository's root, which is the project's; the nearest
+ * settings file counts anywhere. With these, Markdown without a format pragma is left alone
+ * and JSON is judged by the way `JSON.stringify` writes it.
+ */
+export const FORMAT_SETTINGS = ".prettierrc";
+const FORMAT_SETTINGS_TEXT = `{
+    "requirePragma": true,
+    "overrides": [{ "files": "*.json", "options": { "parser": "json-stringify" } }]
+}
+`;
+
+/**
+ * Writes the artifact root's Prettier settings, unless the project has its own there.
+ *
+ * @param {string} root
+ * @param {any} config
+ */
+export function writeFormatSettings(root, config) {
+    const file = join(root, artifactRoot(config), FORMAT_SETTINGS);
+    if (!existsSync(file)) writeText(file, FORMAT_SETTINGS_TEXT);
+}
+
 /** A folder's name reaches prompts and documents: only one that can be an audit's id does. */
 export const isAuditId = (name) => /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name);
 const NO_ID = "(a folder whose name is no audit id)";
@@ -197,7 +222,7 @@ export function configProblems(root, config) {
         // a link a repository committed, wherever the link leads
         if (throughLink(root, rel))
             return [`artifactRoot ${rel} is, or lies behind, a symbolic link`];
-        for (const name of ["audits", "backlog.json", "backlog.md", PRACTICES]) {
+        for (const name of ["audits", "backlog.json", "backlog.md", PRACTICES, FORMAT_SETTINGS]) {
             if (throughLink(root, `${rel}/${name}`))
                 return [`${rel}/${name} is a symbolic link: the audit writes there itself`];
         }

@@ -1297,6 +1297,25 @@ test("an artifact root that holds the repository's own files starts no audit", a
     assert.equal(git(root, "branch", "--show-current"), "main");
 });
 
+test("an audit brings Prettier settings for its own files, and the project's own there stay", async () => {
+    const SETTINGS = "docs/refactoring/.prettierrc";
+    const { root } = await fixture("repository");
+    assert.equal((await cli(root, "preflight")).code, 0);
+    const written = readFileSync(join(root, SETTINGS), "utf8");
+    assert.deepEqual(JSON.parse(written), {
+        requirePragma: true,
+        overrides: [{ files: "*.json", options: { parser: "json-stringify" } }],
+    });
+
+    // Committed with an audit, it is no foreign file to the next one
+    const own = (await fixture("repository")).root;
+    put(own, SETTINGS, "{}\n");
+    commitAll(own, "The project's own settings");
+    const started = await cli(own, "preflight");
+    assert.equal(started.code, 0, started.err);
+    assert.equal(readFileSync(join(own, SETTINGS), "utf8"), "{}\n");
+});
+
 test("a scope named twice, or loosely, is one scope", async () => {
     const { root } = await fixture("repository");
     const started = await cli(

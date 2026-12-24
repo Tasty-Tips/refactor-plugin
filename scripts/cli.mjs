@@ -81,6 +81,7 @@ import {
     toolsOf,
 } from "./lib/preflight.mjs";
 import {
+    FORMAT_SETTINGS,
     PRACTICES,
     isAuditId,
     Problems,
@@ -94,6 +95,7 @@ import {
     saveState,
     throughLink,
     writeArtifact,
+    writeFormatSettings,
     writeText,
 } from "./lib/project.mjs";
 import { buildMarkdown, planMarkdown } from "./lib/report.mjs";
@@ -559,7 +561,8 @@ const COMMANDS = {
                 !underPath(path, `${rootRel}/audits`) &&
                 path !== backlogRel &&
                 path !== backlogRel.replace(/\.json$/, ".md") &&
-                path !== `${rootRel}/${PRACTICES}`
+                path !== `${rootRel}/${PRACTICES}` &&
+                path !== `${rootRel}/${FORMAT_SETTINGS}`
         );
         if (foreign.length > 0) {
             throw new Problems([
@@ -701,6 +704,7 @@ const COMMANDS = {
         // Searches from the repository root skip the audit folder: an agent finds the code,
         // not what another agent wrote about it. The files are opened by name.
         writeText(join(audit.dir, ".ignore"), "*\n");
+        writeFormatSettings(root, config);
         await writeSummary(started, options);
         const failing = baseline.filter(({ exitCode }) => exitCode !== null && exitCode !== 0);
         const open = flying.branches.filter(({ landed }) => !landed);
