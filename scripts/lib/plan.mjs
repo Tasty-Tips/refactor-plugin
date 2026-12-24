@@ -169,7 +169,9 @@ export function planProblems(plan, findings, artifactRootRel) {
  * @returns {string | null} Why the path is refused, or null.
  */
 export function pathProblem(path, artifactRootRel) {
-    if (/^:|[*?[\]]/.test(path)) return "is not a plain path (no globs, no pathspec magic)";
+    // Brackets are plain characters: file-based routers name files like `[id].tsx`, and git
+    // is started with literal pathspecs
+    if (/^:|[*?]/.test(path)) return "is not a plain path (no globs, no pathspec magic)";
     const plain = path
         .toLowerCase()
         .replace(/^(\.\/)+/, "")

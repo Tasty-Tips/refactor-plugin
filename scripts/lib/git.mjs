@@ -411,13 +411,17 @@ export function unstage(root, paths) {
  *   also when git cannot say: the caller refuses what is ignored.
  */
 export function isIgnored(root, path) {
-    // `check-ignore` knows no pathspec magic, the literal kind included: it is started
-    // without that setting and takes the path as it is
-    const result = spawnSync(executable, [...PLAIN_OUTPUT, "check-ignore", "-q", "--", path], {
-        ...OPTIONS,
-        cwd: root,
-        env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
-    });
+    // `check-ignore` cannot be started with literal pathspecs, and matches the path against
+    // the index as a pattern: `[id].tsx` would count as tracked when `i.tsx` is. So the index
+    // is asked here, literally, and `check-ignore` for the ignore rules alone
+    const tracked = run(root, ["ls-files", "-z", "--", path]);
+    if (tracked.status !== 0) return true;
+    if (tracked.stdout) return false;
+    const result = spawnSync(
+        executable,
+        [...PLAIN_OUTPUT, "check-ignore", "--no-index", "-q", "--", path],
+        { ...OPTIONS, cwd: root, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } }
+    );
     return result.status !== 1;
 }
 

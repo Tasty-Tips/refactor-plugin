@@ -828,6 +828,10 @@ test("a work package path is plain source: no audit files, no .claude, no .git, 
         "documentation",
         "docs-site/readme.md",
         ".github/workflows",
+        // File-based routes: brackets are plain characters in a path
+        "apps/mobile/app/post/[postId].tsx",
+        "apps/web/app/[[...slug]]/page.tsx",
+        "apps/mobile/app/(tabs)/[id]",
     ]) {
         assert.equal(pathProblem(path, root), null, path);
     }
@@ -846,7 +850,10 @@ test("a work package path is plain source: no audit files, no .claude, no .git, 
         ":(exclude)packages/core",
         ":!packages",
         "packages/*/src",
-        "packages/core/src/[a-z].mjs",
+        "packages/core/[id]/*.mjs",
+        "docs/refactoring/[id].json",
+        ".claude/[id].md",
+        "app/[id]/.git/config",
         "packages/core/src/?.mjs",
     ]) {
         assert.notEqual(pathProblem(path, root), null, path);
