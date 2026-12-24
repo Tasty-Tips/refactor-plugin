@@ -2,7 +2,7 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-24)
 
 Work packages implemented side by side, off by default.
 
@@ -17,7 +17,7 @@ Work packages implemented side by side, off by default.
 
 Upgrading: finish or give up any open audit first.
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-24)
 
 Faster work packages. Nothing about who decides, verifies or commits has changed.
 
