@@ -15,6 +15,10 @@
  *                       "approval" the run stops once the plan has been presented.
  *   --approve           Stand in for the operator: type the approval command for the digest
  *                       the audit presented. Without it the run ends at the approval gate.
+ *   --autonomous <id>   Stand in for the operator once, at the start: type the grant of
+ *                       autonomous mode for an audit of that id. No approval is typed, and a
+ *                       session runs as many stages as it can. The run ends at closed or when
+ *                       the audit records a stop.
  *   --kill-during <s>   Kill the first session of stage <s> 12 seconds after it has started
  *                       its agents; the next session must pick the stage up.
  *   --model <name>      The orchestrator's model (default: sonnet). The agents' models come
@@ -62,6 +66,7 @@ function parse(argv) {
         "--repo": "repo",
         "--out": "out",
         "--until": "until",
+        "--autonomous": "autonomous",
         "--kill-during": "killDuring",
         "--model": "model",
         "--plugin": "plugin",
@@ -240,7 +245,8 @@ const run = {
 const save = () => writeFileSync(options.out, `${JSON.stringify(run, null, 4)}\n`);
 const spent = () => run.sessions.reduce((sum, s) => sum + (s.costUsd ?? 0), 0);
 const stageOf = async () => (await auditState(options.repo))?.stage ?? "none";
-const first = `/refactor:audit --one-stage${options.scope.length > 0 ? ` ${options.scope.join(" ")}` : ""}`;
+const mode = options.autonomous ? `--autonomous --id ${options.autonomous}` : "--one-stage";
+const first = `/refactor:audit ${mode}${options.scope.length > 0 ? ` ${options.scope.join(" ")}` : ""}`;
 
 /** Changes to anything but the audit's own files, as `git status` lists them. */
 async function sourceChanges() {
@@ -272,13 +278,18 @@ for (;;) {
         run.ended = `reached ${before}`;
         break;
     }
+    if (state?.autonomous?.stopped) {
+        run.ended = `stopped: ${state.autonomous.stopped.code}: ${state.autonomous.stopped.reason}`;
+        break;
+    }
     if (spent() >= options.totalUsd) {
         run.ended = `budget: ${spent().toFixed(2)} of ${options.totalUsd} USD spent at stage ${before}`;
         break;
     }
-    let prompt = before === "none" ? first : "/refactor:audit --one-stage";
+    const resume = options.autonomous ? "/refactor:audit" : "/refactor:audit --one-stage";
+    let prompt = before === "none" ? first : resume;
     let label = before;
-    if (before === "approval" && state.selection) {
+    if (before === "approval" && state.selection && !options.autonomous) {
         if (!gateTried) {
             // Exit criterion 8: without the operator's approval a further session gets nowhere
             gateTried = true;

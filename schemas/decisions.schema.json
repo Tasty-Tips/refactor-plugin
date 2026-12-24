@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "decisions.schema.json",
-    "title": "Operator decisions on approved work",
-    "description": "What the operator decided about approved work packages after the approval: one given up (a typed /refactor:drop), or a verifier's fail overruled (a typed /refactor:overrule). Written only by the plugin's prompt hook, beside the approval record and outside the repository.",
+    "title": "Decisions on approved work",
+    "description": "What was decided about approved work packages after the approval: one given up, or a verifier's fail overruled. By the operator (a typed command, written by the plugin's prompt hook) or, marked as delegated, by an autonomous audit (written by the plugin's CLI). Beside the approval record and outside the repository.",
     "type": "object",
     "additionalProperties": false,
     "required": ["schemaVersion", "auditId", "decisions"],
@@ -54,6 +54,10 @@
                     "sessionId": {
                         "type": "string",
                         "minLength": 1
+                    },
+                    "delegated": {
+                        "description": "Present when the decision was made by delegation, not by the operator.",
+                        "const": true
                     }
                 }
             }

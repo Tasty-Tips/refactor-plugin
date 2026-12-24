@@ -12,6 +12,9 @@
  * widens what was approved: no path is added and no check is skipped. A decision belongs
  * to the approval it was made under (its fingerprint and its time): under another approval,
  * also one of an audit that was started again under the same id, it decides nothing.
+ *
+ * In an autonomous audit the same two decisions can be made by delegation (`delegate.mjs`):
+ * they are recorded here too, marked `delegated`, never as the operator's.
  */
 
 import { existsSync, renameSync } from "node:fs";
@@ -19,6 +22,7 @@ import { dirname, join } from "node:path";
 
 import { approvalProblems, recordFile } from "./approval.mjs";
 import { headSubject, workingDiff } from "./git.mjs";
+import { grantOf } from "./grants.mjs";
 import { textHash } from "./hashing.mjs";
 import { plain } from "./markdown.mjs";
 import { Problems, readArtifact, saveState, writeArtifact } from "./project.mjs";
@@ -45,9 +49,41 @@ export const decisionsFile = (root, auditId, home) =>
 export const commitMessage = (audit, workPackage) =>
     `refactor: ${workPackage.title} (${audit.id} ${workPackage.id})`;
 
-/** The whole message: the subject, and the text the implementer's request gave, if any. */
-export const fullCommitMessage = (audit, workPackage, entry) =>
-    commitMessage(audit, workPackage) + (entry?.commitBody ? `\n\n${entry.commitBody}` : "");
+/** Text as lines of at most 72 characters, for a commit message. */
+function wrap(text) {
+    const lines = [""];
+    for (const word of plain(text).split(" ")) {
+        const line = lines.at(-1);
+        if (line !== "" && line.length + word.length + 1 > 72) lines.push(word);
+        else lines[lines.length - 1] = line === "" ? word : `${line} ${word}`;
+    }
+    return lines.join("\n");
+}
+
+/**
+ * The whole message: the subject, the text the implementer's request gave, if any, and what
+ * was decided by delegation and not by a person.
+ *
+ * @param {any} audit
+ * @param {any} workPackage
+ * @param {any} entry
+ * @param {{ record?: any, overrule?: any }} [decided] The approval and the overrule, if any.
+ */
+export const fullCommitMessage = (audit, workPackage, entry, { record, overrule } = {}) =>
+    [
+        commitMessage(audit, workPackage),
+        ...(entry?.commitBody ? [entry.commitBody] : []),
+        ...(record?.delegated
+            ? [
+                  wrap(
+                      `Approved by delegation in an autonomous audit${record.delegated.confirmedAt ? " and confirmed by the operator" : ", not by a person"} (digest ${record.digest}).`
+                  ),
+              ]
+            : []),
+        ...(overrule?.delegated
+            ? [wrap(`Its verifier's fail was overruled by delegation: ${overrule.reason}`)]
+            : []),
+    ].join("\n\n");
 
 /**
  * The hash a change is judged, overruled and committed by: its diff and, when there is one,
@@ -78,6 +114,7 @@ export async function readDecisions(context, { home, record: given } = {}) {
                 problems: ["the operator's decisions belong to another audit"],
             };
         const approval = given ?? (await approvalProblems(context, { home })).record;
+        const grant = await grantOf(context, { home });
         return {
             // What was decided under another approval (an earlier one, or one of an audit
             // that was given up and started again under the same id) is not a decision here
@@ -85,7 +122,9 @@ export async function readDecisions(context, { home, record: given } = {}) {
                 (decision) =>
                     approval &&
                     decision.approval === approval.fingerprint &&
-                    decision.approvedAt === approval.approvedAt
+                    decision.approvedAt === approval.approvedAt &&
+                    // An overrule by delegation commits something: only while the grant holds
+                    (!decision.delegated || decision.kind === "drop" || grant.holds)
             ),
             problems: [],
         };
@@ -100,8 +139,9 @@ export async function readDecisions(context, { home, record: given } = {}) {
  * @param {any[]} decisions
  * @param {any} [state] The audit's state. A work package that is verified is committed: a
  *   drop of it (typed while its commit was being made) gives nothing up.
- * @returns {Map<string, string>} Every work package that is given up, with the reason: the
- *   ones the operator dropped, and every one that depends on such a one.
+ * @returns {Map<string, string> & { delegated: Set<string> }} Every work package that is
+ *   given up, with the reason: the ones that were dropped, and every one that depends on such
+ *   a one. `delegated` holds those given up by delegation.
  */
 export function droppedPackages(workPackages, decisions, state = undefined) {
     const verified = new Set(
@@ -109,14 +149,17 @@ export function droppedPackages(workPackages, decisions, state = undefined) {
             .filter(({ status }) => status === "verified")
             .map(({ id }) => id)
     );
-    const dropped = new Map();
-    for (const { kind, workPackageId, reason } of decisions) {
+    const dropped = Object.assign(new Map(), { delegated: new Set() });
+    for (const { kind, workPackageId, reason, delegated } of decisions) {
         if (
             kind === "drop" &&
             !verified.has(workPackageId) &&
             workPackages.some(({ id }) => id === workPackageId)
-        )
+        ) {
             dropped.set(workPackageId, reason);
+            if (delegated) dropped.delegated.add(workPackageId);
+            else dropped.delegated.delete(workPackageId);
+        }
     }
     let grew = true;
     while (grew) {
@@ -124,7 +167,12 @@ export function droppedPackages(workPackages, decisions, state = undefined) {
         for (const { id, dependsOn } of workPackages) {
             const cause = dependsOn.find((dependency) => dropped.has(dependency));
             if (cause && !dropped.has(id) && !verified.has(id)) {
-                dropped.set(id, `depends on ${cause}, which the operator dropped`);
+                const delegated = dropped.delegated.has(cause);
+                dropped.set(
+                    id,
+                    `depends on ${cause}, which ${delegated ? "was dropped by delegation" : "the operator dropped"}`
+                );
+                if (delegated) dropped.delegated.add(id);
                 grew = true;
             }
         }
@@ -149,13 +197,13 @@ export const overruleFor = (decisions, id, diffHash) =>
           );
 
 /**
- * Records one decision the operator typed.
+ * Records one decision the operator typed, or one made by delegation.
  *
  * @param {import("./project.mjs").AuditContext} context
  * @param {"drop" | "overrule"} kind
  * @param {string} id The work package.
  * @param {string} reason As typed.
- * @param {{ home?: string, sessionId?: string, now?: Date }} [options]
+ * @param {{ home?: string, sessionId?: string, now?: Date, delegated?: boolean }} [options]
  * @returns {Promise<{ decision: any, dropped: string[] }>} The decision, and for a drop every
  *   work package it gives up.
  * @throws {Problems} When there is nothing of that kind to decide.
@@ -165,7 +213,7 @@ export async function decide(
     kind,
     id,
     reason,
-    { home, sessionId, now = new Date() } = {}
+    { home, sessionId, now = new Date(), delegated = false } = {}
 ) {
     const { root, audit, state } = context;
     if (!audit) throw new Problems(["no audit is open in this repository"]);
@@ -198,6 +246,7 @@ export async function decide(
         at: now.toISOString(),
         approval: approval.record.fingerprint,
         approvedAt: approval.record.approvedAt,
+        ...(delegated ? { delegated: true } : {}),
     };
     if (kind === "drop") {
         if (entry?.status === "verified") {
@@ -253,15 +302,20 @@ export async function decide(
  * Records that the operator declined the plan as a whole (`/refactor:drop plan <reason>` at
  * the approval gate): nothing is approved, and the audit goes on to its close, where its
  * findings enter the backlog as validated and its folder is committed. It authorises nothing,
- * so it lives in the audit's state and not beside the approval records.
+ * so it lives in the audit's state and not beside the approval records. An autonomous audit
+ * declines by delegation in the same way, and says so.
  *
  * @param {import("./project.mjs").AuditContext} context
  * @param {string} reason As typed.
- * @param {{ home?: string, now?: Date }} [options]
+ * @param {{ home?: string, now?: Date, delegated?: boolean }} [options]
  * @returns {Promise<{ reason: string, at: string }>}
  * @throws {Problems} When no plan is waiting, or it is approved already.
  */
-export async function declinePlan(context, reason, { home, now = new Date() } = {}) {
+export async function declinePlan(
+    context,
+    reason,
+    { home, now = new Date(), delegated = false } = {}
+) {
     const { audit, state } = context;
     if (!audit) throw new Problems(["no audit is open in this repository"]);
     if (state.stage !== "approval") {
@@ -279,7 +333,11 @@ export async function declinePlan(context, reason, { home, now = new Date() } = 
             `the plan is approved (digest ${approval.record.digest}): give its work packages up one by one once the audit is implementing them`,
         ]);
     }
-    state.declined = { reason: said, at: now.toISOString() };
+    state.declined = {
+        reason: said,
+        at: now.toISOString(),
+        ...(delegated ? { delegated: true } : {}),
+    };
     await saveState(context);
     return state.declined;
 }

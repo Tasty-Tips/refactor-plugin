@@ -13,6 +13,7 @@ import {
     branches,
     changedSince,
     commitCount,
+    currentBranch,
     resolveRef,
     sameAt,
     worktreeBranches,
@@ -21,6 +22,20 @@ import { textHash } from "./hashing.mjs";
 import { recordable, underPath } from "./paths.mjs";
 import { PLUGIN_ROOT } from "./plugin-info.mjs";
 import { Problems } from "./project.mjs";
+
+/**
+ * Other work as it stands now, for a plan that is shown or decided.
+ *
+ * @returns {any[] | null} The branches in flight; null when the base branch is not here.
+ */
+export function inFlightNow(root, config, branch = currentBranch(root)) {
+    try {
+        return inFlight(root, baseBranch(root, config), [branch]).branches;
+    } catch (error) {
+        if (!(error instanceof Problems)) throw error;
+        return null;
+    }
+}
 
 /** The oldest Node.js the plugin's code runs on. */
 export const MINIMUM_NODE = 22;

@@ -1,16 +1,16 @@
 // Generated from schemas/read-log-entry.schema.json by scripts/dev/generate-validators.mjs. Do not edit.
 "use strict";
-export const validate = validate35;
-export default validate35;
-const schema139 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"read-log-entry.schema.json","title":"Read log entry","description":"One line of an audit's read log: a file a plugin agent opened, was shown by a search, or wrote. Appended by the plugin's hook, and by the CLI when it carries out an implementer's file request.","type":"object","additionalProperties":false,"required":["agent","role","event","path","at"],"properties":{"agent":{"description":"The agent's id.","type":"string","minLength":1},"role":{"description":"The agent type without the plugin prefix.","type":"string","minLength":1},"event":{"enum":["read","write"]},"path":{"description":"Repository-relative.","type":"string","minLength":1},"at":{"description":"When, as an ISO time.","type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"},"via":{"description":"Set when the CLI made the change on the agent's request.","enum":["file-request"]}}};
+export const validate = validate38;
+export default validate38;
+const schema156 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"read-log-entry.schema.json","title":"Read log entry","description":"One line of an audit's read log: a file a plugin agent opened, was shown by a search, or wrote. Appended by the plugin's hook, and by the CLI when it carries out an implementer's file request.","type":"object","additionalProperties":false,"required":["agent","role","event","path","at"],"properties":{"agent":{"description":"The agent's id.","type":"string","minLength":1},"role":{"description":"The agent type without the plugin prefix.","type":"string","minLength":1},"event":{"enum":["read","write"]},"path":{"description":"Repository-relative.","type":"string","minLength":1},"at":{"description":"When, as an ISO time.","type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"},"via":{"description":"Set when the CLI made the change on the agent's request.","enum":["file-request"]}}};
 import func2 from "./runtime/ucs2length.mjs";
-const pattern106 = new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}", "u");
+const pattern121 = new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}", "u");
 
-function validate35(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate38(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="read-log-entry.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate35.evaluated;
+const evaluated0 = validate38.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -133,7 +133,7 @@ errors++;
 if(data.event !== undefined){
 let data2 = data.event;
 if(!((data2 === "read") || (data2 === "write"))){
-const err10 = {instancePath:instancePath+"/event",schemaPath:"#/properties/event/enum",keyword:"enum",params:{allowedValues: schema139.properties.event.enum},message:"must be equal to one of the allowed values"};
+const err10 = {instancePath:instancePath+"/event",schemaPath:"#/properties/event/enum",keyword:"enum",params:{allowedValues: schema156.properties.event.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -171,7 +171,7 @@ errors++;
 if(data.at !== undefined){
 let data4 = data.at;
 if(typeof data4 === "string"){
-if(!pattern106.test(data4)){
+if(!pattern121.test(data4)){
 const err13 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/pattern",keyword:"pattern",params:{pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"},message:"must match pattern \""+"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"+"\""};
 if(vErrors === null){
 vErrors = [err13];
@@ -195,7 +195,7 @@ errors++;
 }
 if(data.via !== undefined){
 if(!(data.via === "file-request")){
-const err15 = {instancePath:instancePath+"/via",schemaPath:"#/properties/via/enum",keyword:"enum",params:{allowedValues: schema139.properties.via.enum},message:"must be equal to one of the allowed values"};
+const err15 = {instancePath:instancePath+"/via",schemaPath:"#/properties/via/enum",keyword:"enum",params:{allowedValues: schema156.properties.via.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -216,8 +216,8 @@ vErrors.push(err16);
 }
 errors++;
 }
-validate35.errors = vErrors;
+validate38.errors = vErrors;
 return errors === 0;
 }
-validate35.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate38.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 

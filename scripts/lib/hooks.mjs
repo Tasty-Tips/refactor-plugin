@@ -12,14 +12,17 @@
  * - `search-guard` (PreToolUse on Grep, Glob): a specialist or a reviewer does not search the
  *   audit folder, where the other agents' work is.
  * - `read-allow` (PreToolUse on Read): lets agents read the plugin's own methods and schemas
- *   wherever the plugin is installed.
+ *   wherever the plugin is installed. In an autonomous audit this hook and the search guard
+ *   also refuse agents what lies outside the repository: it would end in a permission prompt
+ *   that nobody is there to answer.
  * - `read-log` (PostToolUse): records what each plugin agent opened, found by a search inside
  *   the audit folder, and wrote (D11).
  * - `approval` (UserPromptSubmit): a prompt that is exactly the approval command records the
  *   approval, or is refused with the reason; the same for the operator's two decisions on
  *   approved work, `/refactor:drop` and `/refactor:overrule`. A prompt that begins with any command of the
  *   plugin leaves a session marker, by which the CLI knows the hooks ran in that session.
- *   Any other prompt passes untouched.
+ *   Any other prompt passes untouched. `/refactor:audit --autonomous --id <id> [paths]` also
+ *   records the operator's grant of autonomous mode, and `/refactor:revoke <id>` ends it.
  *
  * Paths are compared as real paths: symlinks resolved (a link to a file that does not exist
  * yet included), case folded where the file system ignores it.
@@ -29,6 +32,15 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 import { APPROVE_COMMAND, approvalProblems, approve } from "./approval.mjs";
+import { failuresOf, packageDecisionFile, planDecisionFile } from "./delegation.mjs";
+import {
+    REVOKE_COMMAND,
+    asksForAutonomy,
+    giveGrant,
+    grantOf,
+    parseGrant,
+    revokeGrant,
+} from "./grants.mjs";
 import { DECISION_COMMAND, WHOLE_PLAN, decide, declinePlan } from "./decisions.mjs";
 import { backlogPath } from "./backlog.mjs";
 import { ignoresCase, realPath, relativeInside, underPath } from "./paths.mjs";
@@ -58,6 +70,7 @@ const ROLES = new Set([
     "refactoring-architect",
     "refactoring-implementer",
     "refactoring-verifier",
+    "refactoring-decider",
 ]);
 /** The roles whose worth is an independent view: they do not search the audit folder. */
 const INDEPENDENT = new Set(["quality-specialist", "domain-specialist", "findings-reviewer"]);
@@ -107,7 +120,7 @@ function targetOf(input) {
  *
  * @returns {Promise<{ stage: string, paths: string[] }>}
  */
-async function artifactScope(role, context) {
+async function artifactScope(role, context, { home } = {}) {
     const { audit, state } = context;
     if (INDEPENDENT.has(role)) {
         const { assignments } = await readArtifact(
@@ -141,6 +154,24 @@ async function artifactScope(role, context) {
         return {
             stage: "verification",
             paths: active ? [`${audit.rel}/verifications/${active}.verification.json`] : [],
+        };
+    }
+    if (role === "refactoring-decider") {
+        // Without the operator's grant nobody decides in their place
+        const grant = await grantOf(context, { home });
+        if (!grant.holds)
+            throw new Problems([
+                "the operator granted this audit no autonomous mode that holds: the decision is the operator's",
+            ]);
+        const entry = state.activeWorkPackage && packageEntry(state, state.activeWorkPackage);
+        if (state.stage === "approval")
+            return { stage: "approval", paths: [planDecisionFile(audit)] };
+        return {
+            stage: "implementation",
+            paths:
+                entry?.failedBy === "verification"
+                    ? [packageDecisionFile(audit, entry.id, failuresOf(entry))]
+                    : [],
         };
     }
     throw new Problems([`${AGENT_PREFIX}${role} is not a role that writes`]);
@@ -308,7 +339,7 @@ export async function writeGuard(input, env, { home } = {}) {
             return null;
         }
 
-        const scope = await artifactScope(role, context);
+        const scope = await artifactScope(role, context, { home });
         if (state.stage !== scope.stage) {
             return deny(
                 `REFACTOR-WRITE-SCOPE: ${type} writes only during ${scope.stage}; the audit is at ${state.stage}`
@@ -360,13 +391,16 @@ function segmentPattern(segment) {
  *   the audit folder (a Grep of one file of its reconnaissance evidence apart); null
  *   otherwise. A search from further up is not refused: the audit folder holds an ignore file, and what a search returns from it is logged as opened.
  */
-export async function searchGuard(input, env) {
+export async function searchGuard(input, env, { home } = {}) {
     if (!SEARCH_TOOLS.has(input.tool_name)) return null;
     const agent = agentOf(input);
-    if (agent.role === null || !INDEPENDENT.has(agent.role)) return null;
+    if (agent.role === null) return null;
     try {
         const context = await loadContext(projectRoot(input, env));
         if (!context?.audit) return null;
+        const outside = await outsideRepository(input, context, { home });
+        if (outside) return outside;
+        if (!INDEPENDENT.has(agent.role)) return null;
         const base = input.tool_input?.path;
         const start = realPath(
             resolve(input.cwd || process.cwd(), typeof base === "string" && base ? base : ".")
@@ -439,8 +473,29 @@ export async function searchGuard(input, env) {
     }
 }
 
+/**
+ * In an autonomous audit, the refusal of a read or a search outside the repository.
+ *
+ * @returns {Promise<object | null>} Null when the call stays inside, or without a grant.
+ */
+async function outsideRepository(input, context, { home } = {}) {
+    const { path, file_path: file, pattern } = input.tool_input ?? {};
+    const from = resolve(input.cwd || process.cwd(), String(file ?? path ?? "."));
+    // Where a Glob starts: the folder its pattern names before the first wildcard
+    const literal = input.tool_name === "Glob" ? String(pattern ?? "").split(/[*?[{]/)[0] : "";
+    const target = realPath(resolve(from, literal.slice(0, literal.lastIndexOf("/") + 1)));
+    const root = realPath(context.root);
+    if (target === root || relativeInside(root, target, ignoresCase(root)) !== null) return null;
+    // Claude Code keeps a long tool result in a file of its own and names it to the agent
+    if (/[\\/]tool-results[\\/]/.test(target)) return null;
+    if (!(await grantOf(context, { home })).holds) return null;
+    return deny(
+        `REFACTOR-SCOPE: this audit runs without a person, and nothing outside the repository (${context.root}) is part of it: name a path inside it`
+    );
+}
+
 /** @returns {object | null} An allowance for a Read of the plugin's own reference files. */
-export function readAllow(input) {
+export async function readAllow(input, env = process.env, { home } = {}) {
     if (input.tool_name !== "Read") return null;
     const target = targetOf(input);
     if (target === null) return null;
@@ -449,7 +504,10 @@ export function readAllow(input) {
     const inside = ["methods", "schemas"].some(
         (dir) => relativeInside(join(root, dir), target, fold) !== null
     );
-    return inside ? allow("REFACTOR-REFERENCE: the plugin's own reference file") : null;
+    if (inside) return allow("REFACTOR-REFERENCE: the plugin's own reference file");
+    if (agentOf(input).role === null) return null;
+    const context = await loadContext(projectRoot(input, env));
+    return context?.audit ? outsideRepository(input, context, { home }) : null;
 }
 
 /**
@@ -471,13 +529,16 @@ function auditFilesIn(response, auditRel) {
 }
 
 /**
- * Appends what a plugin agent opened, found by a search in the audit folder, or wrote to the
+ * Appends what a plugin agent opened, found by a Grep in the audit folder, or wrote to the
  * open audit's read log. Never blocks.
  */
 export async function readLog(input, env) {
     const { type, role } = agentOf(input);
     if (role === null) return null;
     const tool = input.tool_name;
+    // A Glob lists names: it shows that a file exists, which every brief says anyway, and
+    // nothing of what is in it. A Grep shows content, or that a file holds a word
+    if (tool === "Glob") return null;
     const search = SEARCH_TOOLS.has(tool);
     const event = tool === "Read" || search ? "read" : WRITE_TOOLS.has(tool) ? "write" : null;
     if (!event) return null;
@@ -561,6 +622,51 @@ async function recordDecision(input, env, prompt, home) {
     }
 }
 
+const ungranted = (reason) => ({
+    decision: "block",
+    reason: `refactor plugin: nothing was granted. ${reason}`,
+});
+
+/** Records or revokes the operator's grant of autonomous mode, or blocks the prompt. */
+async function recordGrant(input, env, prompt, home) {
+    const tell = (said) => ({
+        // Shown to the operator, not only to the model: exactly what was granted
+        systemMessage: `refactor: ${said}`,
+        hookSpecificOutput: {
+            hookEventName: "UserPromptSubmit",
+            additionalContext: `REFACTOR-GRANT-RECORDED: ${said}`,
+        },
+    });
+    try {
+        const revoking = prompt.startsWith(`${COMMAND_PREFIX}revoke`);
+        const match = REVOKE_COMMAND.exec(prompt);
+        if (revoking && !match)
+            return ungranted("The command is exactly /refactor:revoke followed by the audit's id.");
+        const asked = revoking ? null : parseGrant(prompt);
+        const context = await loadContext(projectRoot(input, env));
+        if (!context) return ungranted("This repository has no project config.");
+        if (revoking) {
+            await revokeGrant(context, match[1], { home });
+            return tell(
+                `autonomous mode of audit ${match[1]} is revoked. Every decision from here on is the operator's; what was committed stays.`
+            );
+        }
+        const { record, kept } = await giveGrant(context, asked, {
+            home,
+            sessionId: input.session_id,
+        });
+        return tell(
+            `audit ${record.auditId} on branch ${record.branch} (${record.scope.join(", ") || "the whole repository"}) ${kept ? "still has" : "has"} autonomous mode: agents approve or decline its plan and overrule or drop failed work packages, and it commits on the local branch without asking. /refactor:revoke ${record.auditId} ends it.`
+        );
+    } catch (error) {
+        return ungranted(
+            error instanceof Problems
+                ? `${error.problems.join(". ")}.`
+                : `The hook failed: ${error.message}`
+        );
+    }
+}
+
 /**
  * @returns {Promise<object | null>} Null for any prompt that does not begin with the approval
  *   command or one of the operator's two decisions (one that begins with another command of
@@ -583,6 +689,10 @@ export async function approval(input, env, { home } = {}) {
         return agent
             ? refuse("Only the operator decides.")
             : recordDecision(input, env, prompt, home);
+    if (asksForAutonomy(prompt) || prompt.startsWith(`${COMMAND_PREFIX}revoke`))
+        return agent
+            ? ungranted("Only the operator grants or revokes autonomous mode.")
+            : recordGrant(input, env, prompt, home);
     if (!prompt.startsWith(`${COMMAND_PREFIX}approve`)) return null;
     if (agent) return block("Only the operator approves.");
     const match = APPROVE_COMMAND.exec(prompt);

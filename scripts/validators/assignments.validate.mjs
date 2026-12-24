@@ -2,15 +2,15 @@
 "use strict";
 export const validate = validate21;
 export default validate21;
-const schema37 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"assignments.schema.json","title":"Assignments","description":"How the inventory is divided among specialists: each assignment is a scope, the methods to apply to it and the one findings file it produces. Written by the plugin's CLI.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","baseCommit","assignments"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"baseCommit":{"$ref":"#/$defs/commit"},"assignments":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","role","kind","methods","scope","artifact"],"properties":{"id":{"$ref":"#/$defs/id"},"role":{"enum":["quality-specialist","domain-specialist"]},"kind":{"enum":["horizontal","vertical"]},"methods":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"scope":{"description":"Files and directories; '.' is every file of the inventory.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"artifact":{"description":"The findings file this assignment produces.","$ref":"#/$defs/repositoryPath"}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
-const schema38 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
-const schema39 = {"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"};
-const schema42 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+const schema38 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"assignments.schema.json","title":"Assignments","description":"How the inventory is divided among specialists: each assignment is a scope, the methods to apply to it and the one findings file it produces. Written by the plugin's CLI.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","baseCommit","assignments"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"baseCommit":{"$ref":"#/$defs/commit"},"assignments":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","role","kind","methods","scope","artifact"],"properties":{"id":{"$ref":"#/$defs/id"},"role":{"enum":["quality-specialist","domain-specialist"]},"kind":{"enum":["horizontal","vertical"]},"methods":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/id"}},"scope":{"description":"Files and directories; '.' is every file of the inventory.","type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"artifact":{"description":"The findings file this assignment produces.","$ref":"#/$defs/repositoryPath"}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
+const schema39 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema40 = {"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"};
+const schema43 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const pattern9 = new RegExp("^[0-9a-f]{40}(?:[0-9a-f]{24})?$", "u");
-const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
+const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
 
 function validate21(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="assignments.schema.json" */;
@@ -275,7 +275,7 @@ errors++;
 if(data4.role !== undefined){
 let data6 = data4.role;
 if(!((data6 === "quality-specialist") || (data6 === "domain-specialist"))){
-const err22 = {instancePath:instancePath+"/assignments/" + i0+"/role",schemaPath:"#/properties/assignments/items/properties/role/enum",keyword:"enum",params:{allowedValues: schema37.properties.assignments.items.properties.role.enum},message:"must be equal to one of the allowed values"};
+const err22 = {instancePath:instancePath+"/assignments/" + i0+"/role",schemaPath:"#/properties/assignments/items/properties/role/enum",keyword:"enum",params:{allowedValues: schema38.properties.assignments.items.properties.role.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -288,7 +288,7 @@ errors++;
 if(data4.kind !== undefined){
 let data7 = data4.kind;
 if(!((data7 === "horizontal") || (data7 === "vertical"))){
-const err23 = {instancePath:instancePath+"/assignments/" + i0+"/kind",schemaPath:"#/properties/assignments/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema37.properties.assignments.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err23 = {instancePath:instancePath+"/assignments/" + i0+"/kind",schemaPath:"#/properties/assignments/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema38.properties.assignments.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -406,7 +406,7 @@ vErrors.push(err31);
 }
 errors++;
 }
-if(!pattern15.test(data11)){
+if(!pattern16.test(data11)){
 const err32 = {instancePath:instancePath+"/assignments/" + i0+"/scope/" + i3,schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err32];
@@ -473,7 +473,7 @@ vErrors.push(err36);
 }
 errors++;
 }
-if(!pattern15.test(data12)){
+if(!pattern16.test(data12)){
 const err37 = {instancePath:instancePath+"/assignments/" + i0+"/artifact",schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err37];

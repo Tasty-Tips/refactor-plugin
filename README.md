@@ -2,9 +2,9 @@
 
 A Claude Code plugin for repository-wide refactoring audits: independent horizontal and
 vertical discovery with coverage tracking, cross-review of every finding, a plan the operator
-approves, verified implementation in bounded work packages, and a retrospective.
+approves (or, if you grant it, agents decide on), verified implementation in bounded work packages, and a retrospective.
 
-**Status:** 0.1.2 (2026-12-24). Every stage of an audit runs end to end and the bookkeeping
+**Status:** 0.2.0 (2026-12-24). Every stage of an audit runs end to end and the bookkeeping
 is complete: preflight, inventory, assignments, derived coverage, a sealed state, a backlog
 across audits and generated documents. Discovery has twenty methods, each with seeded
 defects to prove it on, and can be run one method at a time (`/refactor:analyze`). Review and planning are
@@ -143,17 +143,19 @@ numbers are under "How much to audit at once". To give an audit up before it has
 
 ## Use
 
-| Command                              | What it does                                                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/refactor:status`                   | Reports the plugin version, the project config and, when an audit is open, its stage and what blocks it. Changes nothing.             |
-| `/refactor:audit [paths]`            | Starts an audit, or continues the open one from its state on disk. Stops when the plan is ready for your approval.                    |
-| `/refactor:approve <digest>`         | Approves the plan the audit presented. Only you can run it: type it yourself, exactly as the audit printed it, as the whole message.  |
-| `/refactor:analyze <method> [paths]` | Runs one method's discovery on the paths and stops: findings and coverage in a report, nothing reviewed, planned or changed.          |
-| `/refactor:drop <WP> <reason>`       | Gives an approved work package up, and those that depend on it. Only you can run it, typed as the whole message.                      |
-| `/refactor:drop plan <reason>`       | At the approval gate: declines the whole plan. The audit closes with its findings in the backlog and no source changed.               |
-| `/refactor:overrule <WP> <reason>`   | Commits the change a verifier failed, as it stands, once your checks pass on it. Only you can run it, typed as the whole message.     |
-| `/refactor:retrospective [audit id]` | Looks back on a closed audit (the last one): the numbers from its artifacts, then a judgement with proposed changes. Changes no rule. |
-| `/refactor:improve-practices`        | From all closed audits: which causes keep coming back, then proposals for this repository's practices. Changes no rule.               |
+| Command                                          | What it does                                                                                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `/refactor:status`                               | Reports the plugin version, the project config and, when an audit is open, its stage and what blocks it. Changes nothing.             |
+| `/refactor:audit [paths]`                        | Starts an audit, or continues the open one from its state on disk. Stops when the plan is ready for your approval.                    |
+| `/refactor:audit --autonomous --id <id> [paths]` | Grants this one audit autonomous mode: agents decide where it would wait for you. See "Autonomous mode". Typed as the whole message.  |
+| `/refactor:revoke <audit id>`                    | Takes that grant back. Only you can run it, typed as the whole message.                                                               |
+| `/refactor:approve <digest>`                     | Approves the plan the audit presented. Only you can run it: type it yourself, exactly as the audit printed it, as the whole message.  |
+| `/refactor:analyze <method> [paths]`             | Runs one method's discovery on the paths and stops: findings and coverage in a report, nothing reviewed, planned or changed.          |
+| `/refactor:drop <WP> <reason>`                   | Gives an approved work package up, and those that depend on it. Only you can run it, typed as the whole message.                      |
+| `/refactor:drop plan <reason>`                   | At the approval gate: declines the whole plan. The audit closes with its findings in the backlog and no source changed.               |
+| `/refactor:overrule <WP> <reason>`               | Commits the change a verifier failed, as it stands, once your checks pass on it. Only you can run it, typed as the whole message.     |
+| `/refactor:retrospective [audit id]`             | Looks back on a closed audit (the last one): the numbers from its artifacts, then a judgement with proposed changes. Changes no rule. |
+| `/refactor:improve-practices`                    | From all closed audits: which causes keep coming back, then proposals for this repository's practices. Changes no rule.               |
 
 No skill starts on its own: every skill is user-invoked (`disable-model-invocation`).
 
@@ -353,6 +355,67 @@ next `/refactor:audit` runs the closing checks, writes the report with your reas
 the findings into the backlog as validated and commits the audit's folder. A declined plan
 cannot be approved afterwards: plan again with a new audit, which the backlog informs.
 
+### Autonomous mode
+
+Off unless you grant it, per audit, by typing
+
+```text
+/refactor:audit --autonomous --id 2027-01-15-core packages/core
+```
+
+as the whole message. The plugin's prompt hook records the grant outside the repository,
+bound to that audit id, branch, base commit and scope. From then on the audit runs from
+preflight to closed without you: where it would wait, a separate decision agent judges and
+the CLI records, as **decided by delegation**, never as yours. It widens nothing else: the
+path limits, the independent verifier and your checks stay, and it commits on the local
+branch only.
+
+**The plan.** The decision agent approves all or some work packages, settles each conflict, or
+declines, with a reason each. The CLI refuses an approval of a package the agent does not
+call achievable inside its paths, verifiable with your checks and worth its risk, leaves out
+what depends on one left out, and binds the decision to the whole plan. A plan whose criteria
+name files outside a package's paths goes back to the architect first.
+
+**A failed work package.** After a failed verification the agent chooses:
+
+- _retry_, when a change inside the paths can fix it. Three failures in all, of the checks or
+  the verifier, are the maximum.
+- _overrule_, only when the failure is about wording, scope or a small leftover. The CLI refuses
+  it when a check fails or none ran, when the verifier could not judge or found a regression,
+  and when the change touches files whose path names authentication, permissions, migrations,
+  privacy or allergens.
+- _drop_. The CLI drops a package by itself when it loses a test without a named surviving
+  one, when its verifier has a doubt about such an area, and when its checks still fail at the
+  maximum. What depends on it goes with it, and the audit goes on.
+
+Checks that fail are run once more on the same change before they count; both runs are kept.
+Checks marked `needsServices` are not run, and a criterion that needs one is a reason to leave
+its package out.
+
+**It always ends.** Everything is on disk: after a crash or a usage limit type `/refactor:audit`
+in a new session and it goes on where it was. A step asked for five times without result ends
+its work package, or stops the audit. A stop is in `state.json` under `autonomous.stopped`
+(`code`, `reason`, `at`) and in the status as `stopped: <code>: <reason>`:
+
+| Code                    | The audit cannot go on because                                   |
+| ----------------------- | ---------------------------------------------------------------- |
+| `audit-invalid`         | its state, branch, config or plugin version is not what it was   |
+| `approval-void`         | the approval no longer holds                                     |
+| `stray-changes`         | the working tree holds changes no work package made              |
+| `agent-failed`          | a specialist, reviewer or architect did not deliver a valid file |
+| `no-plan-decision`      | the decision agent did not deliver a valid decision on the plan  |
+| `step-refused`          | a command kept being refused                                     |
+| `closing-checks-failed` | a check that passed at the start fails at the close, twice       |
+| `blocked`               | no next step is possible                                         |
+
+A stop stays until you type the grant again. `/refactor:revoke <audit id>` ends the grant: a
+plan approved by delegation then authorises nothing until you type `/refactor:approve` with
+its digest. The grant ends when the audit closes.
+
+**What you read afterwards.** `report.md` lists every delegated decision with its reason and
+who made it (the agent or a fixed rule), and the follow-ups: what was left out or dropped, and
+what an overruled package does not meet. The commits say it too.
+
 ### From a shell
 
 The same CLI, when the plugin is enabled (`bin/` is on the Bash tool's `PATH`), or as
@@ -370,6 +433,7 @@ The same CLI, when the plugin is enabled (`bin/` is on the Bash tool's `PATH`), 
 | `evidence`                            | Serves the specialists' evidence requests (file or symbol history, co-change) from a fixed set of git commands                                                                                |
 | `coverage`                            | Derives `coverage.json` from the inventory, the assignments, the findings files and the read log                                                                                              |
 | `digest [--select <id,id>]`           | Presents the plan (the recommended initiatives, or the ones named), its conflicts and merges, and the digest to approve; writes `plan.md`; names branches in flight that touch a work package |
+| `decide`                              | Autonomous audits only: checks the decision agent's file against the grant and the rules, and records the decision                                                                            |
 | `advance`                             | Moves to the next stage, or says what blocks it. The last one closes: backlog, then one commit                                                                                                |
 | `package start`, `check`, `settle`    | The active work package: pick it; carry out its file request and check its change; settle its verification (a pass is committed, a fail sends it back)                                        |
 | `package evidence <file>`             | Keeps the saved output of a run the orchestrator did itself (a database suite, say) as evidence for the verifier, for the change as it was checked. The CLI runs nothing                      |
@@ -421,7 +485,7 @@ What the plugin does, and what enforces it:
   Glob and Write (the implementer also Edit). Evidence only a shell can give is requested in
   the findings file and served by the CLI from its own fixed set of git commands.
 - **A hook limits every agent's writes** (`PreToolUse` on Write, Edit, MultiEdit,
-  NotebookEdit). A specialist, reviewer, architect or verifier can write only its own
+  NotebookEdit). A specialist, reviewer, architect, verifier or decision agent can write only its own
   artifact, and only during its stage. The implementer can write only inside the active,
   approved work package and its own file request, and never the audit's other files, `.claude`, git's files, the
   repository's git hooks or the plugin itself, whatever the work package's paths say. Paths
@@ -434,10 +498,16 @@ What the plugin does, and what enforces it:
   for every session. The hook answers with a message to you that lists the work packages
   and paths the approval opened. The record is bound to the plan's whole SHA-256 and is
   retired when the audit closes.
+- **Autonomous mode is the one exception, and you type it.** Without a grant recorded from
+  your own prompt (`~/.claude/refactor-plugin/grants/`, refused to every Write and Edit) no
+  agent decides anything. A decision agent has no shell and writes one file; the CLI checks
+  the grant, the file, who wrote it and the rules above before it records anything.
+- **In autonomous mode agents also read only the repository** and the plugin's reference
+  files. Anything else is refused, since it would wait for a permission prompt.
 - **Only a command you type drops a work package or overrules a verifier**
   (`/refactor:drop`, `/refactor:overrule`; the same hook, the same rule). The decision is
   recorded beside the approval, outside the repository, with your reason, and belongs to
-  that approval: under another one it decides nothing. Neither adds a path or skips a check. No agent and no skill of the plugin can make either.
+  that approval: under another one it decides nothing. Neither adds a path or skips a check. Without a grant of autonomous mode, no agent and no skill of the plugin can make either.
 - **The CLI deletes and moves files only on an implementer's request**, inside the active
   work package's approved paths, never the audit's files, `.claude`, git's files or
   anything reached through a link, and never onto an existing file.
@@ -450,7 +520,8 @@ What the plugin does, and what enforces it:
   refusal reads the pattern, it does not run it: a pattern whose first folders are all
   wildcards (`**/discoveries/*`) is not recognised. For those the folder
   holds an `.ignore` file so that searches from the repository root skip it, and whatever a
-  search does return from it is logged as opened, which the gates then refuse. Every line of the log is checked against
+  Grep does return from it is logged as opened, which the gates then refuse (a Glob lists
+  names and no content, and is not logged). Every line of the log is checked against
   a schema: a line that is not a log entry stops the audit (only a last line cut off by a
   killed run is tolerated).
 - **A hook lets agents read the plugin's own `methods/` and `schemas/`**, wherever the plugin
@@ -494,7 +565,8 @@ The approval gate holds against the plugin's agents. It does not hold against a 
 can start Claude Code itself:
 
 - A session with an unrestricted shell can run `claude -p "/refactor:approve <digest>"`: that
-  prompt reaches the hook like one you typed. Claude Code gives a hook no way to tell the two
+  prompt reaches the hook like one you typed. The same goes for the grant of autonomous
+  mode. Claude Code gives a hook no way to tell the two
   apart. No plugin agent has a shell; your own session's shell is governed by your permission
   rules.
 - A shell command can write the record file, the audit's files or the backlog directly. The
@@ -561,6 +633,9 @@ can start Claude Code itself:
   disappears with its last tracked file, as in git.
 - An overrule is your word against the verifier's. The plugin records it and shows it in
   the report; it does not check your reason.
+- In autonomous mode the judgement is a model's. The rules in code catch failing checks, lost
+  tests the diff shows by title and files with a telling path; they do not catch a verifier
+  and a decision agent that are wrong together. Review the branch before you merge it.
 
 Run audits in a session whose Bash permissions you would be comfortable with anyway, and
 read the plan you approve.
@@ -583,7 +658,7 @@ in `scripts/dev/ajv/`; see [DEPENDENCIES.md](DEPENDENCIES.md)):
 node scripts/dev/generate-validators.mjs
 ```
 
-Layout: `skills/` (user-invoked skills), `agents/` (the six roles), `methods/` (what a
+Layout: `skills/` (user-invoked skills), `agents/` (the seven roles), `methods/` (what a
 specialist applies, read on demand, and `catalogue.json`: which method is whose and what it
 applies to), `hooks/`, `scripts/cli.mjs` and `scripts/lib/` (the CLI
 and the hooks' logic), `scripts/validators/` (generated, do not edit), `schemas/` (the
@@ -606,7 +681,8 @@ contracts), `examples/`, `tests/` (`node:test`), `evals/`:
   the conflict and the false positive. A new method needs seeds and its
   cases (`tests/plugin-structure.test.mjs` checks).
 - `evals/scripted/run-audit.mjs`: a whole audit as a sequence of headless sessions, one stage
-  each, with the cost of every session recorded. For what one user turn cannot show.
+  each, with the cost of every session recorded. For what one user turn cannot show. With
+  `--autonomous <id>` it types the grant once and nothing else.
 
 Running the evals and what they cost: [DEPENDENCIES.md](DEPENDENCIES.md), "Running the evals".
 

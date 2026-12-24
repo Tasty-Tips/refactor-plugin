@@ -4,12 +4,17 @@
  * implementer edit. `approve` refuses unless the typed digest is the digest of the plan as it
  * stands; `approvalProblems` refuses unless the plan, the selection and the repository are
  * still what was approved. A stale, modified or mismatched plan authorises nothing.
+ *
+ * In an audit the operator granted autonomous mode, `approveByDelegation` writes the record
+ * from the decision agent's file (`delegate.mjs`). Such a record says so, and holds only while
+ * the grant does, or once the operator typed the approval command for the same digest.
  */
 
 import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
 
 import { changedPaths, currentBranch, diffNames, headCommit, isAncestor } from "./git.mjs";
+import { grantOf } from "./grants.mjs";
 import { textHash } from "./hashing.mjs";
 import { realPath, underPath } from "./paths.mjs";
 import { planFingerprint, selectionOf } from "./plan.mjs";
@@ -46,6 +51,102 @@ export const some = (paths) =>
     paths.slice(0, 5).join(", ") + (paths.length > 5 ? `, and ${paths.length - 5} more` : "");
 
 /**
+ * The operator types the digest of an approval that was given by delegation: it is theirs
+ * from then on, and no longer needs the grant.
+ *
+ * @returns {Promise<any | null>} The record, or null when there is no such approval.
+ */
+async function confirmDelegated(context, digest, { home, now }) {
+    const { root, audit } = context;
+    const file = recordFile(root, audit.id, home);
+    if (!existsSync(file)) return null;
+    let record;
+    try {
+        record = await readArtifact(file, "approval", "the approval record");
+    } catch (error) {
+        if (!(error instanceof Problems)) throw error;
+        return null;
+    }
+    if (!record.delegated || record.delegated.confirmedAt || record.digest !== digest) return null;
+    record.delegated.confirmedAt = now.toISOString();
+    const { problems } = await approvalProblems(context, { home, record });
+    if (problems.length > 0) throw new Problems(problems);
+    await writeArtifact(file, "approval", record);
+    return record;
+}
+
+/** What must be true of the repository when a plan is approved. */
+function repositoryProblems({ root, state, config }) {
+    const branch = currentBranch(root);
+    const { baseCommit } = state.repository;
+    const problems = [];
+    if (branch !== state.repository.branch)
+        problems.push(`the branch is ${branch}, the audit runs on ${state.repository.branch}`);
+    if (!isAncestor(root, baseCommit))
+        problems.push("the audit's base commit is no longer in this branch's history");
+    else {
+        const moved = outside(
+            [...diffNames(root, baseCommit), ...changedPaths(root)],
+            [artifactRoot(config)]
+        );
+        if (moved.length > 0)
+            problems.push(`source changed since the audit's base commit: ${some(moved)}`);
+    }
+    return problems;
+}
+
+/**
+ * Records an approval by delegation. The caller has checked the grant and the decision.
+ *
+ * @param {import("./project.mjs").AuditContext} context
+ * @param {{ plan: any, initiatives: string[], leftOut: { id: string, reason: string }[], reason: string, grantedAt: string }} decision
+ * @param {{ home?: string, now?: Date }} [options]
+ * @returns {Promise<any>} The record.
+ */
+export async function approveByDelegation(
+    context,
+    { plan, initiatives, leftOut, reason, grantedAt },
+    { home, now = new Date() } = {}
+) {
+    const { root, audit, state } = context;
+    const problems = repositoryProblems(context);
+    if (problems.length > 0) throw new Problems(problems);
+    const { baseCommit, branch } = state.repository;
+    const own = leftOut.filter(({ id }) =>
+        plan.workPackages.some((wp) => wp.id === id && initiatives.includes(wp.initiativeId))
+    );
+    const excluded = own.map(({ id }) => id);
+    const fingerprint = planFingerprint({
+        auditId: audit.id,
+        plan,
+        initiativeIds: initiatives,
+        baseCommit,
+        branch,
+        excluded,
+    });
+    const record = {
+        schemaVersion: 1,
+        auditId: audit.id,
+        digest: fingerprint.slice(0, 16),
+        fingerprint,
+        planVersion: plan.planVersion,
+        selectedInitiatives: initiatives,
+        workPackages: selectionOf(plan, initiatives, excluded).workPackages.map(({ id }) => id),
+        baseCommit,
+        headCommit: headCommit(root),
+        branch,
+        approvedAt: now.toISOString(),
+        delegated: {
+            grantedAt,
+            reason,
+            leftOut: own.map(({ id, reason: why }) => ({ id, reason: why })),
+        },
+    };
+    await writeArtifact(recordFile(root, audit.id, home), "approval", record);
+    return record;
+}
+
+/**
  * Records the operator's approval of the selection the audit put forward.
  *
  * @param {import("./project.mjs").AuditContext} context
@@ -55,8 +156,10 @@ export const some = (paths) =>
  * @throws {Problems} When there is nothing to approve or the digest is not the plan's.
  */
 export async function approve(context, digest, { home, sessionId, now = new Date() } = {}) {
-    const { root, audit, state, config } = context;
+    const { root, audit, state } = context;
     if (!audit) throw new Problems(["no audit is open in this repository"]);
+    const confirmed = await confirmDelegated(context, digest, { home, now });
+    if (confirmed) return confirmed;
     if (state.stage !== "approval") {
         throw new Problems([
             `the audit is at stage ${state.stage}: no plan is waiting for approval`,
@@ -73,23 +176,11 @@ export async function approve(context, digest, { home, sessionId, now = new Date
     const plan = await readPlan(context);
     if (!plan) throw new Problems(["the audit has no plan"]);
 
-    const branch = currentBranch(root);
-    const { baseCommit } = state.repository;
-    const problems = [];
-    if (branch !== state.repository.branch)
-        problems.push(`the branch is ${branch}, the audit runs on ${state.repository.branch}`);
-    if (!isAncestor(root, baseCommit))
-        problems.push("the audit's base commit is no longer in this branch's history");
-    else {
-        const moved = outside(
-            [...diffNames(root, baseCommit), ...changedPaths(root)],
-            [artifactRoot(config)]
-        );
-        if (moved.length > 0)
-            problems.push(`source changed since the audit's base commit: ${some(moved)}`);
-    }
+    const problems = repositoryProblems(context);
     if (problems.length > 0) throw new Problems(problems);
 
+    const branch = currentBranch(root);
+    const { baseCommit } = state.repository;
     const { initiatives } = state.selection;
     const fingerprint = planFingerprint({
         auditId: audit.id,
@@ -123,12 +214,12 @@ export async function approve(context, digest, { home, sessionId, now = new Date
 
 /**
  * @param {import("./project.mjs").AuditContext} context
- * @param {{ home?: string }} [options]
+ * @param {{ home?: string, record?: any }} [options] `record` in place of the one on disk.
  * @returns {Promise<{ problems: string[], record: any | null, plan: any | null, workPackages: any[] }>}
  *   `problems` is empty only when a record exists and the plan, the selection and the
  *   repository are still what it approved. `workPackages` are the approved ones, in order.
  */
-export async function approvalProblems(context, { home } = {}) {
+export async function approvalProblems(context, { home, record: given } = {}) {
     const { root, audit, state, config } = context;
     const none = { record: null, plan: null, workPackages: [] };
     // A record left from before (an approval that stopped holding, an audit given up and
@@ -136,7 +227,9 @@ export async function approvalProblems(context, { home } = {}) {
     if (state.declined) {
         return {
             ...none,
-            problems: ["the operator declined the plan as a whole: nothing is approved"],
+            problems: [
+                `the ${state.declined.delegated ? "plan was declined as a whole by delegation" : "operator declined the plan as a whole"}: nothing is approved`,
+            ],
         };
     }
     const file = recordFile(root, audit.id, home);
@@ -151,7 +244,7 @@ export async function approvalProblems(context, { home } = {}) {
     let record;
     let plan;
     try {
-        record = await readArtifact(file, "approval", "the approval record");
+        record = given ?? (await readArtifact(file, "approval", "the approval record"));
         plan = await readPlan(context);
     } catch (error) {
         if (!(error instanceof Problems)) throw error;
@@ -161,6 +254,14 @@ export async function approvalProblems(context, { home } = {}) {
 
     const problems = [];
     let workPackages = [];
+    if (record.delegated && !record.delegated.confirmedAt) {
+        const grant = await grantOf(context, { home });
+        if (!grant.holds)
+            problems.push(
+                `the plan was approved by delegation and the grant of autonomous mode no longer holds${grant.problem ? ` (${grant.problem})` : ""}: the operator takes the approval over by typing /refactor:approve ${record.digest}`
+            );
+    }
+    const excluded = (record.delegated?.leftOut ?? []).map(({ id }) => id);
     if (record.auditId !== audit.id) problems.push("the approval record belongs to another audit");
     if (record.baseCommit !== state.repository.baseCommit)
         problems.push("the audit's base commit is not the approved one");
@@ -171,8 +272,9 @@ export async function approvalProblems(context, { home } = {}) {
             initiativeIds: record.selectedInitiatives,
             baseCommit: record.baseCommit,
             branch: record.branch,
+            excluded,
         });
-        workPackages = selectionOf(plan, record.selectedInitiatives).workPackages;
+        workPackages = selectionOf(plan, record.selectedInitiatives, excluded).workPackages;
         // The whole fingerprint, not the 16 characters the operator typed
         if (now !== record.fingerprint || !now.startsWith(record.digest)) {
             problems.push(

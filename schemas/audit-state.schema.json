@@ -163,7 +163,7 @@
             }
         },
         "declined": {
-            "description": "Present when the operator declined the plan as a whole (typed /refactor:drop plan <reason> at the approval gate): nothing is approved or implemented, and the audit goes from approval straight to the close.",
+            "description": "Present when the plan was declined as a whole, by the operator (typed /refactor:drop plan <reason> at the approval gate) or by delegation: nothing is approved or implemented, and the audit goes from approval straight to the close.",
             "type": "object",
             "additionalProperties": false,
             "required": ["reason", "at"],
@@ -176,6 +176,9 @@
                 "at": {
                     "type": "string",
                     "minLength": 1
+                },
+                "delegated": {
+                    "const": true
                 }
             }
         },
@@ -191,7 +194,7 @@
                         "$ref": "#/$defs/id"
                     },
                     "status": {
-                        "description": "dropped: given up by the operator (a typed /refactor:drop), or dependent on a work package that was.",
+                        "description": "dropped: given up by the operator (a typed /refactor:drop) or by delegation, or dependent on a work package that was.",
                         "enum": ["active", "implemented", "verified", "dropped"]
                     },
                     "startedAt": {
@@ -237,11 +240,33 @@
                     },
                     "dropped": {
                         "description": "Why the work package was given up, and when the CLI set it aside.",
-                        "$ref": "#/$defs/operatorDecision"
+                        "$ref": "#/$defs/decision"
                     },
                     "overruled": {
-                        "description": "The operator's reason for committing a change its verifier failed.",
-                        "$ref": "#/$defs/operatorDecision"
+                        "description": "The reason for committing a change its verifier failed.",
+                        "$ref": "#/$defs/decision"
+                    },
+                    "checkFailures": {
+                        "description": "Autonomous audits: how often the repository's checks failed on this work package.",
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "retry": {
+                        "description": "Autonomous audits: the delegated decision to send the work package back after its n-th failure.",
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["failure"],
+                        "properties": {
+                            "failure": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "instructions": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                            }
+                        }
                     }
                 }
             }
@@ -262,6 +287,136 @@
             "items": {
                 "$ref": "#/$defs/check"
             }
+        },
+        "delegated": {
+            "description": "Every decision made by delegation in an autonomous audit, oldest first.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "subject", "by", "reason", "at"],
+                "properties": {
+                    "kind": {
+                        "enum": [
+                            "approve",
+                            "leave-out",
+                            "settle-conflict",
+                            "decline",
+                            "retry",
+                            "overrule",
+                            "drop"
+                        ]
+                    },
+                    "subject": {
+                        "description": "The work package or conflict, or `plan`.",
+                        "$ref": "#/$defs/id"
+                    },
+                    "by": {
+                        "description": "agent: the decision agent. rule: the plugin's CLI, by a fixed rule.",
+                        "enum": ["agent", "rule"]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "at": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "failure": {
+                        "description": "The failure of the work package it answers.",
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "followUps": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                }
+            }
+        },
+        "autonomous": {
+            "description": "How an autonomous audit is kept from repeating itself: what was asked for how often under the grant in force, and why it stopped, if it did.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["grantedAt", "issued"],
+            "properties": {
+                "grantedAt": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "issued": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["key", "count", "at"],
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "count": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "at": {
+                                "type": "string",
+                                "minLength": 1
+                            }
+                        }
+                    }
+                },
+                "closingRuns": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "giveUp": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["workPackageId", "reason"],
+                    "properties": {
+                        "workPackageId": {
+                            "$ref": "#/$defs/id"
+                        },
+                        "reason": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                },
+                "stopped": {
+                    "description": "Why the audit cannot go on without the operator.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["code", "reason", "at"],
+                    "properties": {
+                        "code": {
+                            "enum": [
+                                "audit-invalid",
+                                "approval-void",
+                                "stray-changes",
+                                "agent-failed",
+                                "no-plan-decision",
+                                "step-refused",
+                                "closing-checks-failed",
+                                "blocked"
+                            ]
+                        },
+                        "reason": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "at": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                }
+            }
         }
     },
     "$defs": {
@@ -270,22 +425,6 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
             "maxLength": 80
-        },
-        "operatorDecision": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["reason", "at"],
-            "properties": {
-                "reason": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                },
-                "at": {
-                    "type": "string",
-                    "minLength": 1
-                }
-            }
         },
         "commit": {
             "description": "A full git commit id.",
@@ -317,6 +456,26 @@
                 "skipped": {
                     "description": "Why the command was not run.",
                     "type": "string"
+                }
+            }
+        },
+        "decision": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason", "at"],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                },
+                "at": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "delegated": {
+                    "description": "Present when it was decided by delegation, not by the operator.",
+                    "const": true
                 }
             }
         }

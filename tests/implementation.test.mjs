@@ -603,7 +603,7 @@ test("the state refuses a drop or an overrule it cannot have recorded itself", a
     await refused(
         root,
         ["advance"],
-        /work package WP6 is marked as dropped, and the operator's decisions hold no drop of it/
+        /work package WP6 is marked as dropped, and the decisions on record hold no drop of it/
     );
     assert.equal(state(root).stage, "implementation");
 });

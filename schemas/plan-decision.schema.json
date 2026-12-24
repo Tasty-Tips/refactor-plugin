@@ -1,0 +1,127 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "plan-decision.schema.json",
+    "title": "Delegated decision on a plan",
+    "description": "What the decision agent of an autonomous audit makes of the plan. Written by that agent only; the plugin's CLI checks it against the operator's grant and records it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schemaVersion",
+        "auditId",
+        "planHash",
+        "outcome",
+        "reason",
+        "workPackages",
+        "conflicts",
+        "followUps"
+    ],
+    "properties": {
+        "schemaVersion": {
+            "const": 1
+        },
+        "auditId": {
+            "$ref": "#/$defs/id"
+        },
+        "planHash": {
+            "description": "Hash of the plan that was judged, as given in the brief.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "outcome": {
+            "description": "approve: the work packages marked approve are carried out. decline: nothing is.",
+            "enum": ["approve", "decline"]
+        },
+        "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+        },
+        "workPackages": {
+            "description": "Every work package of the plan, once.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "decision",
+                    "reason",
+                    "withinPaths",
+                    "verifiable",
+                    "worthTheRisk"
+                ],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "decision": {
+                        "enum": ["approve", "leave-out"]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 500
+                    },
+                    "withinPaths": {
+                        "description": "True when every acceptance criterion can be met by changing only the package's own paths.",
+                        "type": "boolean"
+                    },
+                    "verifiable": {
+                        "description": "True when a verifier without a shell can judge every criterion from the diff, the code and the checks that run in this audit.",
+                        "type": "boolean"
+                    },
+                    "worthTheRisk": {
+                        "description": "False for a package that is unclear, or whose risk is high for what it gains.",
+                        "type": "boolean"
+                    }
+                }
+            }
+        },
+        "conflicts": {
+            "description": "Every conflict of the plan, once, with the option chosen: an initiative, or null for none.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "initiativeId", "reason"],
+                "properties": {
+                    "id": {
+                        "$ref": "#/$defs/id"
+                    },
+                    "initiativeId": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/id"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 500
+                    }
+                }
+            }
+        },
+        "followUps": {
+            "description": "What a person should look at or do later because of this decision; empty when nothing.",
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+            }
+        }
+    },
+    "$defs": {
+        "id": {
+            "description": "An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "maxLength": 80
+        }
+    }
+}

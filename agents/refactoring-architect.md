@@ -40,7 +40,11 @@ evidence; an initiative answers one root cause; a work package is one bounded ch
   answered by at least one package. `dependsOn` names
   the packages that must be verified first, also those of another initiative: a selection
   without them is refused, so say in `risks` what an initiative needs. `acceptanceCriteria` are statements a verifier
-  can check against the diff and the repository's checks.
+  can check against the diff and the repository's checks. Each one must be met by changing
+  `paths` alone: a criterion that names another file, or is wider than the finding it
+  answers, fails its verification however good the change is. A file a criterion names and
+  the package leaves as it is goes into `readOnlyPaths`. Where a package removes, moves or
+  merges tests, one criterion names the test that keeps each guarantee.
 - For each initiative, ask what would have stopped the cause from arising and record it in
   `prevention`, preferring what cannot be forgotten: the type system, then a deterministic
   check (a lint rule, a constraint on imports), a shared implementation, a test, then

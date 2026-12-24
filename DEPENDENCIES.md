@@ -177,7 +177,10 @@ with a file moved by a file request). With the full catalogue it cost 10.8 USD (
 14 work packages at about 0.35 USD each): pass `--total-usd 13`, or run it again without
 `--fixture` to resume a run that stopped at its ceiling. It writes an approval record, the
 operator's decisions if any, and one session marker per session under your own
-`~/.claude/refactor-plugin/`. Started from inside another Claude Code session whose environment sets
+`~/.claude/refactor-plugin/`. With
+`--autonomous <id>` and two folders as its scope it cost 3.71 USD (2026-12-24, Sonnet for every
+role; 2 sessions, 12 minutes): from the grant to closed, one package left out, two
+committed, one of them after a planted fault, a failed verification and a delegated retry. Started from inside another Claude Code session whose environment sets
 `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` (the desktop app does), the eval's child sessions
 fail with "Invalid API key": run it from your own terminal, or unset the two variables for the
 command.

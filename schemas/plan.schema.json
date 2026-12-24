@@ -292,6 +292,14 @@
                     "rollback": {
                         "type": "string",
                         "minLength": 1
+                    },
+                    "readOnlyPaths": {
+                        "description": "Files outside `paths` that an acceptance criterion names although the work package does not change them.",
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "$ref": "#/$defs/repositoryPath"
+                        }
                     }
                 }
             }

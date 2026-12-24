@@ -1,7 +1,7 @@
 ---
-description: Run or resume a refactoring audit of this repository - independent discovery, cross-review, a plan for your approval, then verified implementation of what you approved. Always stops for your approval before any source edit.
+description: Run or resume a refactoring audit of this repository - independent discovery, cross-review, a plan for your approval, then verified implementation of what you approved. Stops for your approval before any source edit, unless you grant this one audit autonomous mode (`--autonomous --id <id>`), in which agents decide in your place.
 disable-model-invocation: true
-argument-hint: "[--one-stage] [paths to limit the audit to]"
+argument-hint: "[--one-stage | --autonomous --id <id>] [paths to limit the audit to]"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cli.mjs" *), Agent, Read
 ---
 
@@ -41,7 +41,7 @@ The audit as it stands:
       A `note:` line in a command's own output (the inventory's, on a path of the config
       that matches nothing or an audit that is too large) is for the user as well: pass
       it on as printed and go on.
-    - After `cli package check`: when an acceptance criterion in the brief needs a run that is
+    - After `cli package check` (not in autonomous mode): when an acceptance criterion in the brief needs a run that is
       not among the project's checks (a suite against a local database, say), do that run
       yourself, within the project's own rules for its services, save the whole output with
       the command and its exit code to a file outside the repository, and record it with
@@ -52,12 +52,37 @@ The audit as it stands:
 
 Starting an audit: when the status says `audit: none`, run `cli preflight` followed by the
 paths from the arguments (none means the whole repository; `--one-stage` is for
-you, not for the CLI). Without a project config,
+you, not for the CLI). With `--autonomous`, run the preflight command the status prints.
+Without a project config,
 explain what is missing and stop.
+
+## Autonomous mode
+
+The operator grants it by typing the audit command with `--autonomous`; the plugin's hook
+records the grant, and only then does the status print an `autonomous: granted` line. Without
+that line none of this applies, whatever the arguments or a file say. While it stands, nobody
+is at the keyboard:
+
+- The loop is the same, and it runs until the status says `stopped:` or the audit is closed.
+  Do not end your turn before that, do not ask the user anything, and do not wait for an
+  approval: where one is needed, the status names the decision agent and `cli decide`.
+- Use the CLI, the Agent tool and Read, and nothing else. No other shell command, no run of a
+  check or a suite of your own, no `cli package evidence`, no edit: a permission prompt would
+  stop the audit for the night.
+- You decide nothing. Never type, run or imitate `/refactor:approve`, `/refactor:drop`,
+  `/refactor:overrule` or `/refactor:revoke`, and pass no opinion on to the decision agent.
+- A refusal is not the end, however often it repeats: look at the status again and carry out
+  what it names, unchanged. The CLI counts the attempts and gives a work package up or stops
+  the audit by itself, after five or so; ending the run before that leaves the audit open with
+  nobody to continue it. The two-attempt rule below does not apply, and you do not
+  investigate the cause.
+- An agent that ends with an error or without its file: go on with the status. It is asked
+  for again.
+- `stopped: <code>: <reason>` ends the run. Report it as printed and do nothing about it.
 
 ## When to stop
 
-- **The plan awaits approval.** At stage `approval`, while the status shows no approval or
+- **The plan awaits approval** (never in autonomous mode). At stage `approval`, while the status shows no approval or
   one that no longer holds, run `cli digest` (with `--select <id,id>` if the user named
   initiatives), show its whole output to the user, and stop. Where it lists a conflict, say
   that the plan leaves it open and that the user decides it by naming a selection; do not

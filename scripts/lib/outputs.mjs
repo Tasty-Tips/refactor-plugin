@@ -11,6 +11,7 @@ import { approvalProblems, retireApproval } from "./approval.mjs";
 import { backlogPath, foldAudit, readBacklog, writeBacklog } from "./backlog.mjs";
 import { coverageDocument, reconcile } from "./coverage.mjs";
 import { retireDecisions } from "./decisions.mjs";
+import { retireGrant } from "./grants.mjs";
 import { changedPaths, commitPaths, trackedFiles } from "./git.mjs";
 import { underPath } from "./paths.mjs";
 import {
@@ -91,7 +92,12 @@ async function closeAudit(context, { home, now = new Date() } = {}) {
     ];
     const paths = changedPaths(root).filter((path) => own.some((rel) => underPath(path, rel)));
     try {
-        if (paths.length > 0) commitPaths(root, paths, `refactor: close audit ${audit.id}`);
+        if (paths.length > 0)
+            commitPaths(
+                root,
+                paths,
+                `refactor: close audit ${audit.id}${(state.delegated ?? []).length > 0 ? "\n\nAn autonomous audit: its decisions were made by delegation, not by a\nperson. The report lists each one with its reason." : ""}`
+            );
     } catch (error) {
         state.history.pop();
         state.stage = "close";
@@ -104,6 +110,7 @@ async function closeAudit(context, { home, now = new Date() } = {}) {
     // A closed audit's approval authorises nothing more
     retireApproval(context, { home });
     retireDecisions(context, { home });
+    retireGrant(context, { home });
     return { from: "close", to: "closed", committed: paths.length > 0 };
 }
 

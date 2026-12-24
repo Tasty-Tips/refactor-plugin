@@ -208,7 +208,7 @@ async function measured(context) {
         "",
         `- Initiatives: ${plan?.initiatives.length ?? 0}, ${approved ? `approved: ${[...selected].join(", ")}` : "none approved"}`,
         `- Deferred findings: ${(plan?.deferred ?? []).map(({ findingId }) => findingId).join(", ") || "none"}`,
-        `- Work packages verified: ${ids(packages.filter(({ status }) => status === "verified"))}; dropped by the operator: ${ids(packages.filter(({ status }) => status === "dropped"))}`,
+        `- Work packages verified: ${ids(packages.filter(({ status }) => status === "verified"))}; dropped by the operator: ${ids(packages.filter(({ status, dropped }) => status === "dropped" && !dropped?.delegated))}${packages.some(({ dropped }) => dropped?.delegated) ? `; dropped by delegation: ${ids(packages.filter(({ dropped }) => dropped?.delegated))}` : ""}`,
         `- Failed verifications: ${failures.map(({ id, verificationFailures }) => `${id} (${verificationFailures})`).join(", ") || "none"}; verifiers overruled: ${ids(packages.filter(({ overruled }) => overruled))}`,
         "",
         "### Prevention the plan proposed",

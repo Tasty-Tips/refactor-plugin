@@ -30,6 +30,7 @@ import {
     unstage,
     workingDiff,
 } from "./git.mjs";
+import { grantOf } from "./grants.mjs";
 import { ignoresCase, realPath, relativeInside, underPath } from "./paths.mjs";
 import { FORMAT_SETTINGS, Problems, artifactRoot, saveState, writeText } from "./project.mjs";
 import { readLog } from "./readlog.mjs";
@@ -45,7 +46,7 @@ import {
     verificationFile,
 } from "./stages.mjs";
 
-/** The approved packages, or a refusal when the approval does not hold. */
+/** The approval with its packages, or a refusal when the approval does not hold. */
 async function approved(context, home, ...stages) {
     if (!stages.includes(context.state.stage)) {
         throw new Problems([
@@ -57,15 +58,19 @@ async function approved(context, home, ...stages) {
     if (common.length > 0) throw new Problems(common);
     const approval = await approvalProblems(context, { home });
     if (approval.problems.length > 0) throw new Problems(approval.problems);
-    return approval.workPackages;
+    return approval;
 }
 
-/** The operator's decisions, or a refusal when their record cannot be read. */
+/** The decisions since the approval, or a refusal when their record cannot be read. */
 async function decided(context, home) {
     const { decisions, problems } = await readDecisions(context, { home });
     if (problems.length > 0) throw new Problems(problems);
     return decisions;
 }
+
+/** Who gave a work package up, for a refusal. */
+const dropper = (dropped, id) =>
+    dropped.delegated.has(id) ? "a delegated decision dropped" : "the operator dropped";
 
 /**
  * Every path the implementer changed since the work package was picked up, by the read log:
@@ -104,7 +109,7 @@ function activePackage(context, workPackages) {
  * @returns {Promise<string>} The active work package's id.
  */
 export async function startPackage(context, { home, now = new Date() } = {}) {
-    const workPackages = await approved(context, home, "implementation");
+    const { workPackages } = await approved(context, home, "implementation");
     const { state } = context;
     if (state.activeWorkPackage) return activePackage(context, workPackages).active.id;
     const status = (id) => packageEntry(state, id)?.status;
@@ -113,7 +118,7 @@ export async function startPackage(context, { home, now = new Date() } = {}) {
     const unrecorded = [...dropped.keys()].filter((id) => status(id) !== "dropped");
     if (unrecorded.length > 0) {
         throw new Problems([
-            `the operator dropped ${unrecorded.join(", ")}: set that aside first (package drop)`,
+            `${dropper(dropped, unrecorded[0])} ${unrecorded.join(", ")}: set that aside first (package drop)`,
         ]);
     }
     // A work package starts from a tree that holds no change: whatever is in its paths
@@ -148,14 +153,14 @@ export async function startPackage(context, { home, now = new Date() } = {}) {
  */
 export async function checkPackage(context, { home, withServices } = {}) {
     const { root, audit, state, config } = context;
-    const { active, entry } = activePackage(
-        context,
-        await approved(context, home, "implementation")
-    );
+    const { workPackages, record } = await approved(context, home, "implementation");
+    const { active, entry } = activePackage(context, workPackages);
     const decisions = await decided(context, home);
-    if (droppedPackages([active], decisions, state).has(active.id)) {
+    const autonomous = (await grantOf(context, { home })).holds;
+    const dropped = droppedPackages([active], decisions, state);
+    if (dropped.has(active.id)) {
         throw new Problems([
-            `the operator dropped ${active.id}: set that aside first (package drop)`,
+            `${dropper(dropped, active.id)} ${active.id}: set that aside first (package drop)`,
         ]);
     }
     const sourceChanges = () => outside(changedPaths(root), [artifactRoot(config)]);
@@ -210,7 +215,14 @@ export async function checkPackage(context, { home, withServices } = {}) {
         }
     };
     refuseFailed(changeHash(workingDiff(root, active.paths), entry.commitBody));
-    const { results, output } = runChecks(root, config, ["impacted"], { withServices });
+    let { results, output } = runChecks(root, config, ["impacted"], { withServices });
+    // Nobody is there to tell a check that stumbled from one that fails: it is run once more,
+    // and both runs are on record for the verifier
+    if (autonomous && regressions(state.baseline, results).length > 0) {
+        const again = runChecks(root, config, ["impacted"], { withServices });
+        results = again.results;
+        output = `First run: a check failed.\n\n${output}\nSecond run of the same checks on the same change:\n\n${again.output}`;
+    }
     // A check that writes (a formatter) may have reformatted what the package changed: that
     // is part of the change, and the verifier judges it. Anything else it wrote is nobody's
     const after = sourceChanges();
@@ -231,7 +243,10 @@ export async function checkPackage(context, { home, withServices } = {}) {
     refuseFailed(changeHash(diff, entry.commitBody));
     for (const [kind, text] of [
         ["diff", diff],
-        ["commit.txt", `${fullCommitMessage(audit, active, entry)}\n`],
+        [
+            "commit.txt",
+            `${fullCommitMessage(audit, active, entry, { record, overrule: overruleFor(decisions, active.id, changeHash(diff, entry.commitBody)) })}\n`,
+        ],
         ["checks.txt", output || "(the project config names no impacted checks)\n"],
     ]) {
         const file = join(root, packageEvidence(audit, active.id, kind));
@@ -245,6 +260,7 @@ export async function checkPackage(context, { home, withServices } = {}) {
         // Remembered, so the implementer is sent back to it instead of the check running again
         entry.failedDiffHash = changeHash(diff, entry.commitBody);
         entry.failedBy = "checks";
+        if (autonomous) entry.checkFailures = (entry.checkFailures ?? 0) + 1;
         await saveState(context);
         throw new Problems(regressed);
     }
@@ -275,10 +291,8 @@ const MAX_RUNS = 40_000;
  */
 export async function recordRun(context, source, { home, now = new Date() } = {}) {
     const { root, audit } = context;
-    const { active, entry } = activePackage(
-        context,
-        await approved(context, home, "implementation", "verification")
-    );
+    const { workPackages } = await approved(context, home, "implementation", "verification");
+    const { active, entry } = activePackage(context, workPackages);
     if (entry.status !== "implemented")
         throw new Problems([
             `work package ${active.id} has not passed its check: a run is recorded for the change that was checked`,
@@ -319,7 +333,7 @@ export async function recordRun(context, source, { home, now = new Date() } = {}
  *
  * @param {import("./project.mjs").AuditContext} context
  * @param {{ home?: string, now?: Date }} [options]
- * @returns {Promise<{ id: string, commit?: string, overruled?: string, sentBack?: string }>}
+ * @returns {Promise<{ id: string, commit?: string, overruled?: string, delegated?: boolean, sentBack?: string }>}
  *   `commit` on a pass; `sentBack` says why nothing was committed and the work package is
  *   back in implementation, which is this command done, not refused.
  * @throws {Problems} When the verification is missing or invalid, or the change is not the
@@ -327,13 +341,15 @@ export async function recordRun(context, source, { home, now = new Date() } = {}
  */
 export async function settlePackage(context, { home, now = new Date() } = {}) {
     const { root, audit, state, config } = context;
-    const { active, entry } = activePackage(context, await approved(context, home, "verification"));
+    const { workPackages, record } = await approved(context, home, "verification");
+    const { active, entry } = activePackage(context, workPackages);
     if (entry.status !== "implemented")
         throw new Problems([`work package ${active.id} has not passed its check`]);
     const decisions = await decided(context, home);
-    if (droppedPackages([active], decisions, state).has(active.id)) {
+    const dropped = droppedPackages([active], decisions, state);
+    if (dropped.has(active.id)) {
         throw new Problems([
-            `the operator dropped ${active.id}: set that aside first (package drop)`,
+            `${dropper(dropped, active.id)} ${active.id}: set that aside first (package drop)`,
         ]);
     }
     const message = commitMessage(audit, active);
@@ -346,13 +362,20 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
         entry.commit = commit;
         delete entry.failedDiffHash;
         delete entry.failedBy;
-        if (overrule) entry.overruled = { reason: overrule.reason, at: overrule.at };
+        if (overrule)
+            entry.overruled = {
+                reason: overrule.reason,
+                at: overrule.at,
+                ...(overrule.delegated ? { delegated: true } : {}),
+            };
         state.activeWorkPackage = null;
         await saveState(context);
         return {
             id: active.id,
             commit,
-            ...(overrule ? { overruled: overrule.reason } : {}),
+            ...(overrule
+                ? { overruled: overrule.reason, delegated: Boolean(overrule.delegated) }
+                : {}),
         };
     };
     // A run that died between the commit and this record of it: the commit is HEAD and
@@ -373,7 +396,8 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
             context,
             active,
             entry,
-            readLog(audit.dir)
+            readLog(audit.dir),
+            { autonomous: (await grantOf(context, { home })).holds }
         );
         if (problems.length > 0) throw new Problems(problems);
         const unmet = document.criteria.filter(({ met }) => !met).map(({ criterion }) => criterion);
@@ -404,7 +428,9 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
             path === `${artifactRoot(config)}/${FORMAT_SETTINGS}` ||
             active.paths.some((prefix) => underPath(path, prefix))
     );
-    return finish(commitPaths(root, paths, fullCommitMessage(audit, active, entry)));
+    return finish(
+        commitPaths(root, paths, fullCommitMessage(audit, active, entry, { record, overrule }))
+    );
 }
 
 /**
@@ -421,7 +447,7 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
  */
 export async function dropPackages(context, { home, now = new Date() } = {}) {
     const { root, audit, state } = context;
-    const workPackages = await approved(context, home, "implementation", "verification");
+    const { workPackages } = await approved(context, home, "implementation", "verification");
     const dropped = droppedPackages(workPackages, await decided(context, home), state);
     const done = [];
     for (const [id, reason] of dropped) {
@@ -429,7 +455,11 @@ export async function dropPackages(context, { home, now = new Date() } = {}) {
         // A verified one cannot be dropped (the hook refuses), and a dependant of a dropped
         // one cannot have been verified before it
         if (entry?.status === "dropped" || entry?.status === "verified") continue;
-        const record = { reason, at: now.toISOString() };
+        const record = {
+            reason,
+            at: now.toISOString(),
+            ...(dropped.delegated.has(id) ? { delegated: true } : {}),
+        };
         let undone = [];
         let left = [];
         let kept;

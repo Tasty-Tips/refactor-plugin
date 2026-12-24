@@ -2,6 +2,32 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
+## 0.2.0 (2026-12-24)
+
+Autonomous mode, off by default: `/refactor:audit --autonomous --id <id> [paths]` lets one
+audit run from preflight to closed without you.
+
+- The grant is recorded by the prompt hook outside the repository and bound to the audit id,
+  branch, base commit and scope. `/refactor:revoke <id>` ends it, and so does the close.
+- A new agent, `refactoring-decider`, approves, narrows or declines the plan and decides on
+  failed work packages. The new command `decide` checks the grant and the agent's file and
+  records the decision as delegated. This amends the rule that only the operator can: it
+  still holds for every audit without a grant.
+- Rules the code enforces: failing checks are never overruled; a change that loses a test
+  without a named surviving one, or leaves a doubt about a sensitive area, is dropped; three
+  failures end a work package; a step that gets nowhere ends the package or stops the audit
+  with a code in `state.json`.
+- `report.md` has the sections "Delegated decisions" and "Follow-ups"; commits, status and
+  summary say what was decided by delegation.
+- New optional fields: `readOnlyPaths` in the plan; `regressions`, `lostTests` and `doubts` in a
+  verification (required in autonomous mode); `models.decider` in the project config. In every
+  audit the architect is told to keep criteria inside a package's paths.
+
+Also: a Glob from the repository root that listed another agent's file no longer counts as
+having opened it. In a small repository it had every review refused.
+
+An audit without a grant otherwise works as in 0.1.2. Upgrading: finish or give up any open audit first.
+
 ## 0.1.2 (2026-12-24)
 
 Two kinds of acceptance criteria could never be met, so their work packages were always sent

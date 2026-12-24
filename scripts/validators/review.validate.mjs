@@ -1,20 +1,20 @@
 // Generated from schemas/review.schema.json by scripts/dev/generate-validators.mjs. Do not edit.
 "use strict";
-export const validate = validate36;
-export default validate36;
-const schema140 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"review.schema.json","title":"Review of one assignment's findings","description":"An independent reviewer's decision on every finding of one assignment. Written by that reviewer only.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","assignmentId","decisions"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"assignmentId":{"$ref":"#/$defs/id"},"decisions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["findingId","decision","rationale","evidence","confidence"],"properties":{"findingId":{"$ref":"#/$defs/id"},"decision":{"enum":["accept","reject","merge"]},"mergeInto":{"description":"For merge: the accepted finding of this assignment that this one restates.","$ref":"#/$defs/id"},"rejectionReason":{"description":"For reject, why: contradicted-by-code (the code shows the claim is false), intended (a documented or deliberate design), unsupported (the evidence does not establish the claim), no-benefit (true, but changing it would improve nothing), out-of-scope (not a matter for a refactoring audit). The rationale says what was found.","enum":["contradicted-by-code","intended","unsupported","no-benefit","out-of-scope"]},"rationale":{"type":"string","minLength":1},"evidence":{"description":"What the reviewer checked for itself.","type":"array","minItems":1,"items":{"$ref":"#/$defs/evidence"}},"confidence":{"enum":["low","medium","high"]},"reportOnlySeverity":{"description":"For accept, when the finding is a bug, a security or a performance problem: how severe it is. The finding is then report-only, whatever its author called it, and cannot be planned. On a finding that is report-only already it replaces the author's severity.","enum":["low","medium","high","critical"]}},"allOf":[{"if":{"type":"object","required":["decision"],"properties":{"decision":{"const":"reject"}}},"then":{"type":"object","required":["rejectionReason"],"properties":{"rejectionReason":{}}},"else":{"type":"object","properties":{"rejectionReason":false}}},{"if":{"type":"object","required":["decision"],"properties":{"decision":{"const":"merge"}}},"then":{"type":"object","required":["mergeInto"],"properties":{"mergeInto":{}}},"else":{"type":"object","properties":{"mergeInto":false}}},{"if":{"type":"object","required":["decision"],"properties":{"decision":{"const":"accept"}}},"else":{"type":"object","properties":{"reportOnlySeverity":false}}}]}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},"evidence":{"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}}}};
-const schema141 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+export const validate = validate39;
+export default validate39;
+const schema157 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"review.schema.json","title":"Review of one assignment's findings","description":"An independent reviewer's decision on every finding of one assignment. Written by that reviewer only.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","assignmentId","decisions"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"assignmentId":{"$ref":"#/$defs/id"},"decisions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["findingId","decision","rationale","evidence","confidence"],"properties":{"findingId":{"$ref":"#/$defs/id"},"decision":{"enum":["accept","reject","merge"]},"mergeInto":{"description":"For merge: the accepted finding of this assignment that this one restates.","$ref":"#/$defs/id"},"rejectionReason":{"description":"For reject, why: contradicted-by-code (the code shows the claim is false), intended (a documented or deliberate design), unsupported (the evidence does not establish the claim), no-benefit (true, but changing it would improve nothing), out-of-scope (not a matter for a refactoring audit). The rationale says what was found.","enum":["contradicted-by-code","intended","unsupported","no-benefit","out-of-scope"]},"rationale":{"type":"string","minLength":1},"evidence":{"description":"What the reviewer checked for itself.","type":"array","minItems":1,"items":{"$ref":"#/$defs/evidence"}},"confidence":{"enum":["low","medium","high"]},"reportOnlySeverity":{"description":"For accept, when the finding is a bug, a security or a performance problem: how severe it is. The finding is then report-only, whatever its author called it, and cannot be planned. On a finding that is report-only already it replaces the author's severity.","enum":["low","medium","high","critical"]}},"allOf":[{"if":{"type":"object","required":["decision"],"properties":{"decision":{"const":"reject"}}},"then":{"type":"object","required":["rejectionReason"],"properties":{"rejectionReason":{}}},"else":{"type":"object","properties":{"rejectionReason":false}}},{"if":{"type":"object","required":["decision"],"properties":{"decision":{"const":"merge"}}},"then":{"type":"object","required":["mergeInto"],"properties":{"mergeInto":{}}},"else":{"type":"object","properties":{"mergeInto":false}}},{"if":{"type":"object","required":["decision"],"properties":{"decision":{"const":"accept"}}},"else":{"type":"object","properties":{"reportOnlySeverity":false}}}]}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},"evidence":{"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}}}};
+const schema158 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
 import func2 from "./runtime/ucs2length.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
-const schema145 = {"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}};
-const schema146 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
-const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
-const pattern58 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
+const schema162 = {"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}};
+const schema163 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
+const pattern61 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
 
-function validate37(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate40(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate37.evaluated;
+const evaluated0 = validate40.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -67,7 +67,7 @@ vErrors.push(err3);
 }
 errors++;
 }
-if(!pattern15.test(data0)){
+if(!pattern16.test(data0)){
 const err4 = {instancePath:instancePath+"/path",schemaPath:"#/$defs/repositoryPath/pattern",keyword:"pattern",params:{pattern: "^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},message:"must match pattern \""+"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"+"\""};
 if(vErrors === null){
 vErrors = [err4];
@@ -92,7 +92,7 @@ errors++;
 if(data.lines !== undefined){
 let data1 = data.lines;
 if(typeof data1 === "string"){
-if(!pattern58.test(data1)){
+if(!pattern61.test(data1)){
 const err6 = {instancePath:instancePath+"/lines",schemaPath:"#/properties/lines/pattern",keyword:"pattern",params:{pattern: "^[0-9]+(?:-[0-9]+)?$"},message:"must match pattern \""+"^[0-9]+(?:-[0-9]+)?$"+"\""};
 if(vErrors === null){
 vErrors = [err6];
@@ -175,17 +175,17 @@ vErrors.push(err12);
 }
 errors++;
 }
-validate37.errors = vErrors;
+validate40.errors = vErrors;
 return errors === 0;
 }
-validate37.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate40.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate36(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate39(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="review.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate36.evaluated;
+const evaluated0 = validate39.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -806,7 +806,7 @@ errors++;
 if(data4.decision !== undefined){
 let data12 = data4.decision;
 if(!(((data12 === "accept") || (data12 === "reject")) || (data12 === "merge"))){
-const err43 = {instancePath:instancePath+"/decisions/" + i0+"/decision",schemaPath:"#/properties/decisions/items/properties/decision/enum",keyword:"enum",params:{allowedValues: schema140.properties.decisions.items.properties.decision.enum},message:"must be equal to one of the allowed values"};
+const err43 = {instancePath:instancePath+"/decisions/" + i0+"/decision",schemaPath:"#/properties/decisions/items/properties/decision/enum",keyword:"enum",params:{allowedValues: schema157.properties.decisions.items.properties.decision.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err43];
 }
@@ -854,7 +854,7 @@ errors++;
 if(data4.rejectionReason !== undefined){
 let data14 = data4.rejectionReason;
 if(!(((((data14 === "contradicted-by-code") || (data14 === "intended")) || (data14 === "unsupported")) || (data14 === "no-benefit")) || (data14 === "out-of-scope"))){
-const err47 = {instancePath:instancePath+"/decisions/" + i0+"/rejectionReason",schemaPath:"#/properties/decisions/items/properties/rejectionReason/enum",keyword:"enum",params:{allowedValues: schema140.properties.decisions.items.properties.rejectionReason.enum},message:"must be equal to one of the allowed values"};
+const err47 = {instancePath:instancePath+"/decisions/" + i0+"/rejectionReason",schemaPath:"#/properties/decisions/items/properties/rejectionReason/enum",keyword:"enum",params:{allowedValues: schema157.properties.decisions.items.properties.rejectionReason.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err47];
 }
@@ -904,8 +904,8 @@ errors++;
 }
 const len1 = data16.length;
 for(let i1=0; i1<len1; i1++){
-if(!(validate37(data16[i1], {instancePath:instancePath+"/decisions/" + i0+"/evidence/" + i1,parentData:data16,parentDataProperty:i1,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate37.errors : vErrors.concat(validate37.errors);
+if(!(validate40(data16[i1], {instancePath:instancePath+"/decisions/" + i0+"/evidence/" + i1,parentData:data16,parentDataProperty:i1,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate40.errors : vErrors.concat(validate40.errors);
 errors = vErrors.length;
 }
 }
@@ -924,7 +924,7 @@ errors++;
 if(data4.confidence !== undefined){
 let data18 = data4.confidence;
 if(!(((data18 === "low") || (data18 === "medium")) || (data18 === "high"))){
-const err52 = {instancePath:instancePath+"/decisions/" + i0+"/confidence",schemaPath:"#/properties/decisions/items/properties/confidence/enum",keyword:"enum",params:{allowedValues: schema140.properties.decisions.items.properties.confidence.enum},message:"must be equal to one of the allowed values"};
+const err52 = {instancePath:instancePath+"/decisions/" + i0+"/confidence",schemaPath:"#/properties/decisions/items/properties/confidence/enum",keyword:"enum",params:{allowedValues: schema157.properties.decisions.items.properties.confidence.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err52];
 }
@@ -937,7 +937,7 @@ errors++;
 if(data4.reportOnlySeverity !== undefined){
 let data19 = data4.reportOnlySeverity;
 if(!((((data19 === "low") || (data19 === "medium")) || (data19 === "high")) || (data19 === "critical"))){
-const err53 = {instancePath:instancePath+"/decisions/" + i0+"/reportOnlySeverity",schemaPath:"#/properties/decisions/items/properties/reportOnlySeverity/enum",keyword:"enum",params:{allowedValues: schema140.properties.decisions.items.properties.reportOnlySeverity.enum},message:"must be equal to one of the allowed values"};
+const err53 = {instancePath:instancePath+"/decisions/" + i0+"/reportOnlySeverity",schemaPath:"#/properties/decisions/items/properties/reportOnlySeverity/enum",keyword:"enum",params:{allowedValues: schema157.properties.decisions.items.properties.reportOnlySeverity.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err53];
 }
@@ -982,8 +982,8 @@ vErrors.push(err56);
 }
 errors++;
 }
-validate36.errors = vErrors;
+validate39.errors = vErrors;
 return errors === 0;
 }
-validate36.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate39.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 

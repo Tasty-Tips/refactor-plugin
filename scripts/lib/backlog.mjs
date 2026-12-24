@@ -78,6 +78,13 @@ function statusOf(finding, { reviewed, plan, record, state }) {
     const initiative = plan.initiatives.find(({ findingIds }) => findingIds.includes(finding.id));
     if (!initiative || !record?.selectedInitiatives.includes(initiative.id)) return "validated";
     const packages = plan.workPackages.filter(({ initiativeId }) => initiativeId === initiative.id);
+    // A package that an approval by delegation left out leaves its part of the finding open
+    if (
+        (record.delegated?.leftOut ?? []).some(({ id }) =>
+            packages.some((wp) => wp.id === id && wp.findingIds.includes(finding.id))
+        )
+    )
+        return "validated";
     const progress = packages.map(
         ({ id }) => state.workPackages.find((entry) => entry.id === id)?.status
     );

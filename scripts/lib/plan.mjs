@@ -208,12 +208,14 @@ export function executionOrder(workPackages) {
 /**
  * @param {any} plan
  * @param {string[]} initiativeIds The selection.
+ * @param {string[]} [excluded] Work packages of those initiatives that are left out (only an
+ *   approval by delegation leaves some out).
  * @returns {{ initiatives: any[], workPackages: any[], problems: string[] }} The selected
  *   initiatives and their work packages in execution order. `problems` is not empty when the
  *   selection is unknown, empty, leaves out a work package a selected one depends on, or
  *   holds more than one option of a conflict.
  */
-export function selectionOf(plan, initiativeIds) {
+export function selectionOf(plan, initiativeIds, excluded = []) {
     const problems = [];
     if (initiativeIds.length === 0) problems.push("no initiative is selected");
     for (const id of initiativeIds) {
@@ -221,8 +223,8 @@ export function selectionOf(plan, initiativeIds) {
             problems.push(`initiative ${id} is not in the plan`);
     }
     const initiatives = plan.initiatives.filter(({ id }) => initiativeIds.includes(id));
-    const selected = plan.workPackages.filter(({ initiativeId }) =>
-        initiativeIds.includes(initiativeId)
+    const selected = plan.workPackages.filter(
+        ({ id, initiativeId }) => initiativeIds.includes(initiativeId) && !excluded.includes(id)
     );
     for (const workPackage of selected) {
         for (const dependency of workPackage.dependsOn) {
@@ -242,12 +244,19 @@ export function selectionOf(plan, initiativeIds) {
 }
 
 /**
- * @param {{ auditId: string, plan: any, initiativeIds: string[], baseCommit: string, branch: string }} input
+ * @param {{ auditId: string, plan: any, initiativeIds: string[], baseCommit: string, branch: string, excluded?: string[] }} input
  * @returns {string} The SHA-256 of everything an approval binds, as 64 hex characters.
  * @throws {Error} When the selection does not hold together: there is nothing to approve.
  */
-export function planFingerprint({ auditId, plan, initiativeIds, baseCommit, branch }) {
-    const { initiatives, workPackages, problems } = selectionOf(plan, initiativeIds);
+export function planFingerprint({
+    auditId,
+    plan,
+    initiativeIds,
+    baseCommit,
+    branch,
+    excluded = [],
+}) {
+    const { initiatives, workPackages, problems } = selectionOf(plan, initiativeIds, excluded);
     if (problems.length > 0)
         throw new Error(`[plan] no digest for an incoherent selection: ${problems.join("; ")}`);
     const byId = (a, b) => (a.id < b.id ? -1 : 1);
@@ -267,6 +276,7 @@ export function planFingerprint({ auditId, plan, initiativeIds, baseCommit, bran
             .filter(({ id }) => !initiativeIds.includes(id))
             .map(({ id, title, recommended }) => ({ id, title, recommended }))
             .sort(byId),
+        ...(excluded.length > 0 ? { excluded: [...excluded].sort() } : {}),
     };
     return createHash("sha256").update(canonicalJson(bound)).digest("hex");
 }

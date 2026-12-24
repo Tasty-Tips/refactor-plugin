@@ -362,7 +362,7 @@ test("a specialist's Glob does not reach the artifact root by a wildcard, a pare
     );
 });
 
-test("what a search returns from the audit folder is logged however the result names it", async () => {
+test("what a Grep returns from the audit folder is logged however the result names it", async () => {
     const { root } = await fixture("consolidation");
     const before = readLog(join(root, AUDIT_REL)).length;
     const found = [
@@ -375,9 +375,9 @@ test("what a search returns from the audit folder is logged however the result n
         "read-log",
         {
             hook_event_name: "PostToolUse",
-            tool_name: "Glob",
-            tool_input: { pattern: "r*/audits/*/*/*" },
-            tool_response: { filenames: found },
+            tool_name: "Grep",
+            tool_input: { pattern: "chunk", glob: "r*/audits/*/*/*" },
+            tool_response: { mode: "files_with_matches", filenames: found },
             agent_type: "refactor:quality-specialist",
             agent_id: "a9",
         },
