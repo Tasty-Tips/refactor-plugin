@@ -4,7 +4,7 @@ A Claude Code plugin for repository-wide refactoring audits: independent horizon
 vertical discovery with coverage tracking, cross-review of every finding, a plan the operator
 approves (or, if you grant it, agents decide on), verified implementation in bounded work packages, and a retrospective.
 
-**Status:** 0.2.0 (2026-12-24). Every stage of an audit runs end to end and the bookkeeping
+**Status:** 0.3.0. Every stage of an audit runs end to end and the bookkeeping
 is complete: preflight, inventory, assignments, derived coverage, a sealed state, a backlog
 across audits and generated documents. Discovery has twenty methods, each with seeded
 defects to prove it on, and can be run one method at a time (`/refactor:analyze`). Review and planning are
@@ -221,6 +221,9 @@ commits nothing: the record is set aside and the implementer is sent back to it.
   package: never a symbolic link, a file git ignores, or a place below a file or a link;
   a move never overwrites. A request that reaches anywhere else changes nothing and is
   sent back; an empty one withdraws it.
+- _A failed check says why._ The verifier and the implementer read the end of each check's
+  output and, of a check that failed, the lines further up that name an error; the whole
+  output is in the audit's `work/` folder, which git ignores (agents' briefs are there too).
 - _The diff of record is the one after your checks._ A check that rewrites files (a
   formatter) may reformat what the work package changed; the verifier judges the result,
   and exactly that is committed. A check that changes any other file is refused.
@@ -444,6 +447,10 @@ The same CLI, when the plugin is enabled (`bin/` is on the Bash tool's `PATH`), 
 | `backlog`                             | Lists the backlog of the closed audits. Changes nothing                                                                                                                                       |
 
 Exit codes: 0 done, 1 refused (one line per problem), 2 could not run as asked.
+`--continue`, on a command that changes an audit, goes on when the command is done: it
+carries out the next steps that need nobody, each with its own gate and at most one round of
+checks, up to the next agent or decision, and prints the status. The status prints it on the
+steps it names to the audit's own session.
 `--session <id>`, anywhere on the line, names the Claude Code session a command comes from;
 the audit skill passes it. A command that changes an audit is refused when the plugin's
 hooks left no record of that session (see "Limits"). Without the option nothing is checked.

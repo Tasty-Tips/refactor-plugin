@@ -2,6 +2,24 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
+## 0.3.0 (unreleased)
+
+Faster work packages. Nothing about who decides, verifies or commits has changed.
+
+- `--continue` on a command that changes an audit carries out the following steps that need
+  nobody and prints the status. A work package takes the orchestrator two commands and two
+  agents, instead of some fourteen calls. Each step still has its own gate.
+- An agent's brief is a file in the audit's `work/` folder (ignored by git); the orchestrator
+  passes on its path instead of copying it.
+- A failed check names its errors: the lines that hold them are kept also when they are far
+  from the end of the output, and the whole output is kept in `work/`.
+- Every plan, not only an autonomous one, is sent back to the architect when a criterion
+  names a file outside its work package's paths. The architect names files rather than
+  directories.
+- After an approval the skills suggest `/clear` before the implementation.
+
+Upgrading: finish or give up any open audit first.
+
 ## 0.2.0 (2026-12-24)
 
 Autonomous mode, off by default: `/refactor:audit --autonomous --id <id> [paths]` lets one

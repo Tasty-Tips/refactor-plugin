@@ -14,7 +14,8 @@ The audit as it stands now:
 Report from the `approval:` line alone:
 
 - `approval: recorded for digest ...`: say which digest, initiatives and work packages are
-  approved, and that `/refactor:audit` continues with the implementation.
+  approved, and that `/refactor:audit` continues with the implementation; typing `/clear`
+  first gives it a small context, and everything it needs is on disk.
 - `approval: none`, or a record that "no longer holds": say that nothing is approved, give
   the reason if the status states one, and that `/refactor:audit` presents the plan again.
 

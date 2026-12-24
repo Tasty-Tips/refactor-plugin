@@ -37,6 +37,10 @@
  * `--session <id>` (any command) names the Claude Code session that calls: a command that
  * changes an audit is refused when the plugin's hooks left no marker for that session.
  *
+ * `--continue` (any command that changes an audit): when the command is done, carry out the
+ * next steps that need nobody (advance, pick or check a work package, settle, set aside,
+ * serve evidence) up to the next agent or decision, and print the status.
+ *
  * Exit codes: 0 fine, 1 refused (an invalid document, a blocked gate; the reasons are printed),
  * 2 the command could not run as asked.
  */
@@ -116,6 +120,7 @@ import { writePractices, writeRetrospective } from "./lib/retrospective.mjs";
 import { hooksSeen, isSessionId } from "./lib/session.mjs";
 import { inspect, reconnaissanceDamage } from "./lib/stages.mjs";
 import { schemaNames, validateDocument } from "./lib/validate.mjs";
+import { briefPrompt } from "./lib/work.mjs";
 
 export { repositoryRoot };
 
@@ -154,6 +159,8 @@ const USAGE = `Usage: refactor-audit <command>
   --with-services (preflight, package check, report): also run the checks that need services
   --session <id> (any command): the Claude Code session that calls; a command that changes an
                  audit is refused when the plugin's hooks left no marker for that session
+  --continue (a command that changes an audit): go on to the next agent or decision, and
+                 print the status
 `;
 
 /** The commands that change an audit: refused from a session the plugin's hooks did not run in. */
@@ -168,6 +175,22 @@ const CHANGING = new Set([
     "package",
     "report",
 ]);
+/**
+ * The steps `--continue` carries out by itself. Not among them: `preflight` and `digest`, which
+ * are the operator's moments, and `report`, whose checks take as long as all others together.
+ */
+const UNATTENDED = new Set([
+    "inventory",
+    "evidence",
+    "advance",
+    "decide",
+    "package start",
+    "package check",
+    "package settle",
+    "package drop",
+]);
+/** More steps in a row than any audit needs between two agents. */
+const MAX_UNATTENDED = 20;
 /** How many blockers the status prints before it only counts them. */
 const MAX_BLOCKERS = 12;
 
@@ -281,18 +304,26 @@ function self() {
  * @param {Output} io
  * @param {{ session?: string }} [options] The session to name in the commands, so the
  *   orchestrator passes it on without having to remember it.
+ * @param {import("./lib/project.mjs").AuditContext} [context] The open audit. For a session
+ *   that runs it, a brief goes into a file, and the last command goes on by itself.
  */
-function printSteps(steps, io, { session } = {}) {
+function printSteps(steps, io, { session } = {}, context) {
     if (steps.length === 0) return;
+    const running = Boolean(context) && isSessionId(session);
     const suffix = isSessionId(session) ? ` --session ${session}` : "";
+    const last = steps.filter((step) => !step.note).at(-1);
+    const goesOn = (step) =>
+        running && step === last && (UNATTENDED.has(step.run) || step.run === "report");
     io.out("next:");
     for (const step of steps) {
-        if (step.run) io.out(`  run: ${self()} ${step.run}${suffix}`);
+        if (step.run)
+            io.out(`  run: ${self()} ${step.run}${suffix}${goesOn(step) ? " --continue" : ""}`);
         else if (step.note) io.out(`  note: ${step.note}`);
         else {
             io.out(`  agent: ${step.agent} | model: ${step.model} | effort: ${step.effort}`);
             io.out("  brief: <<<");
-            for (const line of step.prompt.split("\n")) io.out(`  ${line}`);
+            const prompt = running ? briefPrompt(context, step) : step.prompt;
+            for (const line of prompt.split("\n")) io.out(`  ${line}`);
             io.out("  >>>");
         }
     }
@@ -463,8 +494,58 @@ async function runStatus(cwd, io, options) {
             },
         ];
     }
-    printSteps(steps, io, options);
+    printSteps(steps, io, options, seen === "seen" ? context : undefined);
     return EXIT_OK;
+}
+
+/**
+ * Carries out the steps that need nobody, up to the next agent, decision or refusal, and
+ * prints the status. Every step is the command of its own name, with its own gate: this only
+ * saves the caller from asking for them one by one. At most one check, since a caller waits
+ * for it.
+ *
+ * @param {string} cwd
+ * @param {Output} io
+ * @param {{ home?: string, session?: string }} options
+ * @param {{ checked: boolean }} already Whether the command before this ran the checks.
+ * @returns {Promise<number>} The exit code: refused when a step was.
+ */
+async function goOn(cwd, io, options, { checked }) {
+    let code = EXIT_OK;
+    for (let n = 0; n < MAX_UNATTENDED && code === EXIT_OK; n += 1) {
+        const context = await requireContext(cwd);
+        if (!context.audit) break;
+        const inspected = await inspect(context, options);
+        let { steps } = inspected;
+        if (inspected.grant.holds && hooksSeen(context.root, options.session, options) === "seen") {
+            const supervised = await supervise(context, inspected, options);
+            if (supervised.stopped) break;
+            ({ steps } = supervised);
+        }
+        const step = steps.find(({ note }) => !note);
+        if (!step?.run || !UNATTENDED.has(step.run)) break;
+        if (step.run === "package check") {
+            if (checked) break;
+            checked = true;
+        }
+        const [name, ...args] = step.run.split(" ");
+        try {
+            await COMMANDS[name](args, cwd, io, options);
+        } catch (error) {
+            if (!(error instanceof Problems)) throw error;
+            code = refused(step.run, error, io);
+        }
+    }
+    io.out("");
+    await runStatus(cwd, io, options);
+    return code;
+}
+
+/** Prints why a command was refused. */
+function refused(command, error, io) {
+    io.err(`refactor-audit ${command}: refused`);
+    for (const problem of error.problems) io.err(`  ${plain(problem)}`);
+    return EXIT_INVALID;
 }
 
 /**
@@ -1048,18 +1129,21 @@ const COMMANDS = {
         if (rest[0] === "start")
             io.out(`active work package: ${await startPackage(context, settings)}`);
         else if (rest[0] === "check") {
-            const { id, diffHash, files } = await checkPackage(context, settings);
+            const { id, diffHash, files, criteria } = await checkPackage(context, settings);
             for (const line of files) io.out(`file request: ${plain(line)}`);
             io.out(
                 `checked: ${id} stays inside its paths and no check regressed (diffHash ${diffHash})`
             );
-            if (!(await grantOf(context, options)).holds)
+            if (!(await grantOf(context, options)).holds) {
+                for (const criterion of criteria) io.out(`criterion: ${plain(criterion)}`);
                 io.out(
                     `if a criterion needs a run that is not among these checks, do it now and record its saved output before the verifier starts: package evidence <absolute path to a .txt or .log file>`
                 );
+            }
         } else if (rest[0] === "evidence") {
             const { id, file } = await recordRun(context, rest[1], settings);
             io.out(`recorded: a run for ${id}, in ${file}`);
+            io.out("look at the status again before the verifier starts: its brief names the run");
         } else if (rest[0] === "settle") {
             const { id, commit, overruled, delegated, sentBack } = await settlePackage(
                 context,
@@ -1194,7 +1278,12 @@ export async function main(argv, { cwd = process.cwd(), io = CONSOLE, ...given }
     // placeholder, nothing at all) means the caller is not checked
     const at = argv.indexOf("--session");
     const session = at === -1 ? undefined : argv[at + 1];
-    const [command, ...args] = at === -1 ? argv : argv.filter((_, i) => i !== at && i !== at + 1);
+    const [command, ...args] = (
+        at === -1 ? argv : argv.filter((_, i) => i !== at && i !== at + 1)
+    ).filter((arg) => arg !== "--continue");
+    // Only a command that changes an audit goes on; `digest` shows the plan and stops there
+    const goesOn = argv.includes("--continue") && CHANGING.has(command) && command !== "digest";
+    let admitted = false;
     const options = { ...given, session };
     try {
         if (command === "version") {
@@ -1212,9 +1301,13 @@ export async function main(argv, { cwd = process.cwd(), io = CONSOLE, ...given }
                     `the plugin's hooks left no record of session ${session}: they did not run when this session's /refactor: command was typed, so nothing an agent does here would be guarded or logged. Start Claude Code with the plugin enabled (its hooks included) and run the audit command again`,
                 ]);
             }
-            const code = await COMMANDS[command](args, cwd, io, options);
+            admitted = true;
+            const code = (await COMMANDS[command](args, cwd, io, options)) ?? EXIT_OK;
             if (code === EXIT_USAGE) io.err(USAGE);
-            return code ?? EXIT_OK;
+            if (!goesOn || code !== EXIT_OK) return code;
+            return await goOn(cwd, io, options, {
+                checked: command === "package" && args[0] === "check",
+            });
         }
     } catch (error) {
         if (!(error instanceof Problems)) {
@@ -1224,9 +1317,13 @@ export async function main(argv, { cwd = process.cwd(), io = CONSOLE, ...given }
             if (process.env.REFACTOR_DEBUG) io.err(String(error.stack));
             return EXIT_USAGE;
         }
-        io.err(`refactor-audit ${command}: refused`);
-        for (const problem of error.problems) io.err(`  ${plain(problem)}`);
-        return EXIT_INVALID;
+        const code = refused(command, error, io);
+        // What the refusal leaves to be done, without the caller having to ask
+        if (goesOn && admitted) {
+            io.out("");
+            await runStatus(cwd, io, options);
+        }
+        return code;
     }
     io.err(USAGE);
     return EXIT_USAGE;
