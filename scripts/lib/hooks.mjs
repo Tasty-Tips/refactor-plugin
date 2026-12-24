@@ -1,5 +1,5 @@
 /**
- * What the plugin's hooks decide. Five hooks, registered in `hooks/hooks.json`:
+ * What the plugin's hooks decide. Six hooks, registered in `hooks/hooks.json`:
  *
  * - `write-guard` (PreToolUse on Write, Edit, MultiEdit, NotebookEdit): nobody writes the
  *   approval records or the backlog, and nobody but the audit's own agents writes an open
@@ -17,6 +17,7 @@
  *   that nobody is there to answer.
  * - `read-log` (PostToolUse): records what each plugin agent opened, found by a search inside
  *   the audit folder, and wrote (D11).
+ * - `agent-end` (SubagentStop): records that an implementer that worked ahead has ended.
  * - `approval` (UserPromptSubmit): a prompt that is exactly the approval command records the
  *   approval, or is refused with the reason; the same for the operator's two decisions on
  *   approved work, `/refactor:drop` and `/refactor:overrule`. A prompt that begins with any command of the
@@ -32,6 +33,7 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
 import { APPROVE_COMMAND, approvalProblems, approve } from "./approval.mjs";
+import { laneOfAgent, recordLaneEnd, recordLaneUse } from "./ahead.mjs";
 import { failuresOf, packageDecisionFile, planDecisionFile } from "./delegation.mjs";
 import {
     REVOKE_COMMAND,
@@ -297,11 +299,15 @@ export async function writeGuard(input, env, { home } = {}) {
             return deny(`REFACTOR-WRITE-SCOPE: no audit is open, so ${type} writes nothing`);
         const fold = ignoresCase(root);
         const rel = relativeInside(root, target, fold);
-        if (rel === null)
-            return deny(`REFACTOR-WRITE-SCOPE: ${type} writes nothing outside the repository`);
         const { state } = context;
+        const ahead = role === "refactoring-implementer" && laneOfAgent(context, input.agent_id);
+        if (rel === null && !ahead)
+            return deny(
+                `REFACTOR-WRITE-SCOPE: ${type} writes nothing outside the repository${state.ahead?.some(({ path }) => within(path, target)) ? " before it has read its brief" : ""}`
+            );
 
         if (role === "refactoring-implementer") {
+            if (ahead) return await laneGuard(context, ahead, { type, target, rel, home });
             if (state.stage !== "implementation") {
                 return deny(
                     `REFACTOR-APPROVAL-GATE: the audit is at stage ${state.stage}; an implementer edits only during implementation, after the operator's approval`
@@ -358,6 +364,67 @@ export async function writeGuard(input, env, { home } = {}) {
 }
 
 /**
+ * An implementer that works ahead (`ahead.mjs`) writes in its own worktree, inside the approved
+ * paths of its own work package, and its own file request. Nothing in the audit's tree, where
+ * another work package is being checked, and nothing in another lane.
+ */
+async function laneGuard(context, { brief, lane }, { type, target, rel, home }) {
+    if (!lane)
+        return deny(
+            `REFACTOR-WRITE-SCOPE: the work ${brief} asked for was taken over or given up; ${type} writes nothing more`
+        );
+    if (!["implementation", "verification"].includes(context.state.stage))
+        return deny(`REFACTOR-APPROVAL-GATE: the audit is at stage ${context.state.stage}`);
+    const approval = await approvalProblems(context, { home });
+    if (approval.problems.length > 0)
+        return deny(`REFACTOR-APPROVAL-GATE: ${approval.problems.join("; ")}`);
+    const own = approval.workPackages.find(({ id }) => id === lane.id);
+    if (!own) return deny(`REFACTOR-APPROVAL-GATE: work package ${lane.id} is not approved`);
+    const root = realPath(lane.path);
+    const fold = ignoresCase(root);
+    if (rel !== null) {
+        const request = requestFile(context.audit, lane.id);
+        return (fold ? samePath(request, rel) : request === rel)
+            ? allow(`REFACTOR-ARTIFACT: ${type} writes its file request`)
+            : deny(
+                  `REFACTOR-WRITE-SCOPE: work package ${lane.id} is implemented in ${lane.path}: edit the file there`
+              );
+    }
+    const path = relativeInside(root, target, fold);
+    if (path === null)
+        return deny(`REFACTOR-WRITE-SCOPE: ${type} writes only in its own worktree, ${lane.path}`);
+    const reserved = reservedProblem(context, root, path, target);
+    if (reserved) return deny(`REFACTOR-WRITE-SCOPE: an implementer never writes ${reserved}`);
+    if (!own.paths.some((prefix) => underPath(path, prefix, fold)))
+        return deny(
+            `REFACTOR-WRITE-SCOPE: work package ${lane.id} may change only ${own.paths.join(", ")}`
+        );
+    // The worktree is the plugin's own and outside the project folder: without this every edit
+    // would ask. The operator approved these paths, and nothing here is in their tree yet
+    return allow(`REFACTOR-AHEAD: inside work package ${lane.id}, in its own worktree`);
+}
+
+/**
+ * What an implementer that works ahead may open: its own worktree without a prompt, the
+ * audit's files as every implementer, and not the audit's tree, which holds other work.
+ *
+ * @returns {object | null | undefined} Undefined when the agent works in no lane.
+ */
+function laneRead(context, agentId, target) {
+    const bound = laneOfAgent(context, agentId);
+    if (!bound) return undefined;
+    if (bound.lane && within(realPath(bound.lane.path), target))
+        return allow("REFACTOR-AHEAD: the agent's own worktree");
+    const root = realPath(context.root);
+    if (!within(root, target) || within(realPath(context.audit.dir), target)) return undefined;
+    return deny(
+        bound.lane
+            ? `REFACTOR-SCOPE: other work is under way in ${context.root}. Your work package is implemented in ${bound.lane.path}: name that path`
+            : "REFACTOR-SCOPE: this work package was taken over or given up: end here"
+    );
+}
+
+/**
  * @param {string} segment One path segment of a glob.
  * @returns {RegExp} What it matches, without regard to case: `*` and `?` within the segment,
  *   a class as written, a brace as its alternatives. A segment that cannot be read as a
@@ -398,6 +465,20 @@ export async function searchGuard(input, env, { home } = {}) {
     try {
         const context = await loadContext(projectRoot(input, env));
         if (!context?.audit) return null;
+        const { path: searched, pattern } = input.tool_input ?? {};
+        const literal = input.tool_name === "Glob" ? String(pattern ?? "").split(/[*?[{]/)[0] : "";
+        const ahead = laneRead(
+            context,
+            input.agent_id,
+            realPath(
+                resolve(
+                    input.cwd || process.cwd(),
+                    String(searched || "."),
+                    literal.slice(0, literal.lastIndexOf("/") + 1)
+                )
+            )
+        );
+        if (ahead) return ahead;
         const outside = await outsideRepository(input, context, { home });
         if (outside) return outside;
         if (!INDEPENDENT.has(agent.role)) return null;
@@ -507,7 +588,8 @@ export async function readAllow(input, env = process.env, { home } = {}) {
     if (inside) return allow("REFACTOR-REFERENCE: the plugin's own reference file");
     if (agentOf(input).role === null) return null;
     const context = await loadContext(projectRoot(input, env));
-    return context?.audit ? outsideRepository(input, context, { home }) : null;
+    if (!context?.audit) return null;
+    return laneRead(context, input.agent_id, target) ?? outsideRepository(input, context, { home });
 }
 
 /**
@@ -545,6 +627,8 @@ export async function readLog(input, env) {
     const root = projectRoot(input, env);
     const context = await loadContext(root);
     if (!context?.audit) return null;
+    if (role === "refactoring-implementer" && !search && targetOf(input) !== null)
+        recordLaneUse(context, { agent: input.agent_id, event, target: targetOf(input) });
     let paths;
     if (search) paths = auditFilesIn(input.tool_response, context.audit.rel);
     else {
@@ -560,6 +644,14 @@ export async function readLog(input, env) {
             path,
         });
     }
+    return null;
+}
+
+/** An agent of the plugin ended: a lane's implementer is then done with its work package. */
+export async function agentEnd(input, env) {
+    if (agentOf(input).role !== "refactoring-implementer") return null;
+    const context = await loadContext(projectRoot(input, env));
+    if (context?.audit) recordLaneEnd(context, input.agent_id);
     return null;
 }
 
@@ -728,5 +820,6 @@ export const HOOKS = {
     "search-guard": searchGuard,
     "read-allow": readAllow,
     "read-log": readLog,
+    "agent-end": agentEnd,
     approval,
 };

@@ -2,8 +2,8 @@
 "use strict";
 export const validate = validate33;
 export default validate33;
-const schema108 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"package-decision.schema.json","title":"Delegated decision on a failed work package","description":"What the decision agent of an autonomous audit makes of one work package its verifier failed. Written by that agent only; the plugin's CLI checks it against the grant and its own rules and records it.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","workPackageId","diffHash","outcome","reason","kind","fixWithinPaths","followUps"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"workPackageId":{"$ref":"#/$defs/id"},"diffHash":{"description":"Hash of the change that failed, as given in the brief.","type":"string","pattern":"^[0-9a-f]{64}$"},"outcome":{"description":"retry: the implementer revises the change. overrule: it is committed as it is, against the verifier. drop: the work package is given up.","enum":["retry","overrule","drop"]},"reason":{"type":"string","minLength":3,"maxLength":500},"kind":{"description":"What the failure is about: the wording of a criterion, a criterion wider than the work, a small leftover, a real defect, or unclear.","enum":["wording","scope","leftover","defect","unclear"]},"fixWithinPaths":{"description":"True when changing only the package's own paths can meet every criterion.","type":"boolean"},"instructions":{"description":"For a retry: what the implementer has to change.","type":"string","minLength":1,"maxLength":2000},"followUps":{"description":"What a person should look at or do later because of this decision; empty when nothing.","type":"array","items":{"type":"string","minLength":1,"maxLength":500}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80}}};
-const schema109 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema112 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"package-decision.schema.json","title":"Delegated decision on a failed work package","description":"What the decision agent of an autonomous audit makes of one work package its verifier failed. Written by that agent only; the plugin's CLI checks it against the grant and its own rules and records it.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","workPackageId","diffHash","outcome","reason","kind","fixWithinPaths","followUps"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"workPackageId":{"$ref":"#/$defs/id"},"diffHash":{"description":"Hash of the change that failed, as given in the brief.","type":"string","pattern":"^[0-9a-f]{64}$"},"outcome":{"description":"retry: the implementer revises the change. overrule: it is committed as it is, against the verifier. drop: the work package is given up.","enum":["retry","overrule","drop"]},"reason":{"type":"string","minLength":3,"maxLength":500},"kind":{"description":"What the failure is about: the wording of a criterion, a criterion wider than the work, a small leftover, a real defect, or unclear.","enum":["wording","scope","leftover","defect","unclear"]},"fixWithinPaths":{"description":"True when changing only the package's own paths can meet every criterion.","type":"boolean"},"instructions":{"description":"For a retry: what the implementer has to change.","type":"string","minLength":1,"maxLength":2000},"followUps":{"description":"What a person should look at or do later because of this decision; empty when nothing.","type":"array","items":{"type":"string","minLength":1,"maxLength":500}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80}}};
+const schema113 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
 const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
@@ -112,7 +112,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema108.properties, key0))){
+if(!(func1.call(schema112.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -233,7 +233,7 @@ errors++;
 if(data.outcome !== undefined){
 let data4 = data.outcome;
 if(!(((data4 === "retry") || (data4 === "overrule")) || (data4 === "drop"))){
-const err19 = {instancePath:instancePath+"/outcome",schemaPath:"#/properties/outcome/enum",keyword:"enum",params:{allowedValues: schema108.properties.outcome.enum},message:"must be equal to one of the allowed values"};
+const err19 = {instancePath:instancePath+"/outcome",schemaPath:"#/properties/outcome/enum",keyword:"enum",params:{allowedValues: schema112.properties.outcome.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -281,7 +281,7 @@ errors++;
 if(data.kind !== undefined){
 let data6 = data.kind;
 if(!(((((data6 === "wording") || (data6 === "scope")) || (data6 === "leftover")) || (data6 === "defect")) || (data6 === "unclear"))){
-const err23 = {instancePath:instancePath+"/kind",schemaPath:"#/properties/kind/enum",keyword:"enum",params:{allowedValues: schema108.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err23 = {instancePath:instancePath+"/kind",schemaPath:"#/properties/kind/enum",keyword:"enum",params:{allowedValues: schema112.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err23];
 }

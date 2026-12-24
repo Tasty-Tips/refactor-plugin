@@ -2,8 +2,8 @@
 "use strict";
 export const validate = validate25;
 export default validate25;
-const schema76 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"decisions.schema.json","title":"Decisions on approved work","description":"What was decided about approved work packages after the approval: one given up, or a verifier's fail overruled. By the operator (a typed command, written by the plugin's prompt hook) or, marked as delegated, by an autonomous audit (written by the plugin's CLI). Beside the approval record and outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","decisions"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"decisions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","workPackageId","reason","at","approval","approvedAt"],"properties":{"kind":{"enum":["drop","overrule"]},"workPackageId":{"$ref":"#/$defs/id"},"reason":{"description":"The operator's words, one line.","type":"string","minLength":1,"maxLength":500},"diffHash":{"description":"For an overrule: the hash of the change the verifier failed. The overrule holds for exactly that change.","type":"string","pattern":"^[0-9a-f]{64}$"},"at":{"type":"string","minLength":1},"approval":{"description":"The fingerprint of the approval the decision was made under. A decision holds only while that approval is the audit's.","type":"string","pattern":"^[0-9a-f]{64}$"},"approvedAt":{"description":"When that approval was given: an approval of the same plan given again is another approval.","type":"string","minLength":1},"sessionId":{"type":"string","minLength":1},"delegated":{"description":"Present when the decision was made by delegation, not by the operator.","const":true}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80}}};
-const schema77 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema80 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"decisions.schema.json","title":"Decisions on approved work","description":"What was decided about approved work packages after the approval: one given up, or a verifier's fail overruled. By the operator (a typed command, written by the plugin's prompt hook) or, marked as delegated, by an autonomous audit (written by the plugin's CLI). Beside the approval record and outside the repository.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","decisions"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"decisions":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["kind","workPackageId","reason","at","approval","approvedAt"],"properties":{"kind":{"enum":["drop","overrule"]},"workPackageId":{"$ref":"#/$defs/id"},"reason":{"description":"The operator's words, one line.","type":"string","minLength":1,"maxLength":500},"diffHash":{"description":"For an overrule: the hash of the change the verifier failed. The overrule holds for exactly that change.","type":"string","pattern":"^[0-9a-f]{64}$"},"at":{"type":"string","minLength":1},"approval":{"description":"The fingerprint of the approval the decision was made under. A decision holds only while that approval is the audit's.","type":"string","pattern":"^[0-9a-f]{64}$"},"approvedAt":{"description":"When that approval was given: an approval of the same plan given again is another approval.","type":"string","minLength":1},"sessionId":{"type":"string","minLength":1},"delegated":{"description":"Present when the decision was made by delegation, not by the operator.","const":true}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80}}};
+const schema81 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
 import func2 from "./runtime/ucs2length.mjs";
 const func1 = Object.prototype.hasOwnProperty;
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
@@ -178,7 +178,7 @@ vErrors.push(err13);
 errors++;
 }
 for(const key1 in data3){
-if(!(func1.call(schema76.properties.decisions.items.properties, key1))){
+if(!(func1.call(schema80.properties.decisions.items.properties, key1))){
 const err14 = {instancePath:instancePath+"/decisions/" + i0,schemaPath:"#/properties/decisions/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err14];
@@ -192,7 +192,7 @@ errors++;
 if(data3.kind !== undefined){
 let data4 = data3.kind;
 if(!((data4 === "drop") || (data4 === "overrule"))){
-const err15 = {instancePath:instancePath+"/decisions/" + i0+"/kind",schemaPath:"#/properties/decisions/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema76.properties.decisions.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err15 = {instancePath:instancePath+"/decisions/" + i0+"/kind",schemaPath:"#/properties/decisions/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema80.properties.decisions.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err15];
 }

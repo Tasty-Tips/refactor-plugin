@@ -2,16 +2,16 @@
 "use strict";
 export const validate = validate27;
 export default validate27;
-const schema84 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"findings.schema.json","title":"Findings of one assignment","description":"What one specialist found in its assignment, what it covered and what it still needs. Written by that specialist only.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","assignmentId","status","positivePatterns","findings","coverage","exceptions","evidenceRequests"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"assignmentId":{"$ref":"#/$defs/id"},"status":{"description":"needs-evidence while an evidence request is unanswered.","enum":["complete","needs-evidence"]},"positivePatterns":{"description":"What the code does well and should keep.","type":"array","items":{"type":"string","minLength":1}},"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","type","method","title","observation","evidence","impact","confidence","recommendation"],"properties":{"id":{"$ref":"#/$defs/id"},"type":{"description":"report-only for bugs, security and performance problems: reported, never planned.","enum":["refactoring","report-only"]},"method":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"observation":{"type":"string","minLength":1},"evidence":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/evidence"}},"impact":{"type":"string","minLength":1},"confidence":{"enum":["low","medium","high"]},"recommendation":{"type":"string","minLength":1},"severity":{"description":"For report-only, and only there: how bad the problem is if nothing is done. critical: open to an outsider or losing data today; high: open to anyone with an ordinary account, or likely to do harm in normal use; medium: harm under conditions that occur; low: worth knowing.","enum":["low","medium","high","critical"]}},"allOf":[{"if":{"type":"object","required":["type"],"properties":{"type":{"const":"report-only"}}},"then":{"type":"object","required":["severity"],"properties":{"severity":{}}},"else":{"type":"object","properties":{"severity":false}}}]}},"coverage":{"description":"Per method, which paths were covered and how.","type":"array","items":{"type":"object","additionalProperties":false,"required":["method","paths","status"],"properties":{"method":{"$ref":"#/$defs/id"},"paths":{"description":"Path prefixes; '.' is the whole assignment scope.","type":"array","minItems":1,"items":{"$ref":"#/$defs/repositoryPath"}},"status":{"enum":["examined","analyzed-automatically","covered-indirectly"]},"note":{"type":"string"}}}},"exceptions":{"description":"Files of the scope that were not covered, each with the reason.","type":"array","items":{"type":"object","additionalProperties":false,"required":["path","status","reason"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"status":{"enum":["blocked","not-applicable","excluded"]},"reason":{"type":"string","minLength":1}}}},"evidenceRequests":{"description":"Evidence only a shell can produce. The orchestrator picks the command from its own catalogue.","type":"array","items":{"type":"object","additionalProperties":false,"required":["id","kind","reason"],"properties":{"id":{"$ref":"#/$defs/id"},"kind":{"description":"file-history and co-change name a path; symbol-history names a symbol, and may name a path.","enum":["file-history","symbol-history","co-change"]},"path":{"$ref":"#/$defs/repositoryPath"},"symbol":{"type":"string","pattern":"^[A-Za-z_$][A-Za-z0-9_$]*$","maxLength":120},"reason":{"type":"string","minLength":1}}}},"uncertainties":{"type":"array","items":{"type":"string","minLength":1}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},"evidence":{"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}}}};
-const schema85 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
-const schema90 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+const schema88 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"findings.schema.json","title":"Findings of one assignment","description":"What one specialist found in its assignment, what it covered and what it still needs. Written by that specialist only.","type":"object","additionalProperties":false,"required":["schemaVersion","auditId","assignmentId","status","positivePatterns","findings","coverage","exceptions","evidenceRequests"],"properties":{"schemaVersion":{"const":1},"auditId":{"$ref":"#/$defs/id"},"assignmentId":{"$ref":"#/$defs/id"},"status":{"description":"needs-evidence while an evidence request is unanswered.","enum":["complete","needs-evidence"]},"positivePatterns":{"description":"What the code does well and should keep.","type":"array","items":{"type":"string","minLength":1}},"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","type","method","title","observation","evidence","impact","confidence","recommendation"],"properties":{"id":{"$ref":"#/$defs/id"},"type":{"description":"report-only for bugs, security and performance problems: reported, never planned.","enum":["refactoring","report-only"]},"method":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"observation":{"type":"string","minLength":1},"evidence":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/evidence"}},"impact":{"type":"string","minLength":1},"confidence":{"enum":["low","medium","high"]},"recommendation":{"type":"string","minLength":1},"severity":{"description":"For report-only, and only there: how bad the problem is if nothing is done. critical: open to an outsider or losing data today; high: open to anyone with an ordinary account, or likely to do harm in normal use; medium: harm under conditions that occur; low: worth knowing.","enum":["low","medium","high","critical"]}},"allOf":[{"if":{"type":"object","required":["type"],"properties":{"type":{"const":"report-only"}}},"then":{"type":"object","required":["severity"],"properties":{"severity":{}}},"else":{"type":"object","properties":{"severity":false}}}]}},"coverage":{"description":"Per method, which paths were covered and how.","type":"array","items":{"type":"object","additionalProperties":false,"required":["method","paths","status"],"properties":{"method":{"$ref":"#/$defs/id"},"paths":{"description":"Path prefixes; '.' is the whole assignment scope.","type":"array","minItems":1,"items":{"$ref":"#/$defs/repositoryPath"}},"status":{"enum":["examined","analyzed-automatically","covered-indirectly"]},"note":{"type":"string"}}}},"exceptions":{"description":"Files of the scope that were not covered, each with the reason.","type":"array","items":{"type":"object","additionalProperties":false,"required":["path","status","reason"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"status":{"enum":["blocked","not-applicable","excluded"]},"reason":{"type":"string","minLength":1}}}},"evidenceRequests":{"description":"Evidence only a shell can produce. The orchestrator picks the command from its own catalogue.","type":"array","items":{"type":"object","additionalProperties":false,"required":["id","kind","reason"],"properties":{"id":{"$ref":"#/$defs/id"},"kind":{"description":"file-history and co-change name a path; symbol-history names a symbol, and may name a path.","enum":["file-history","symbol-history","co-change"]},"path":{"$ref":"#/$defs/repositoryPath"},"symbol":{"type":"string","pattern":"^[A-Za-z_$][A-Za-z0-9_$]*$","maxLength":120},"reason":{"type":"string","minLength":1}}}},"uncertainties":{"type":"array","items":{"type":"string","minLength":1}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},"evidence":{"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}}}};
+const schema89 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
+const schema94 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
 const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
-const pattern67 = new RegExp("^[A-Za-z_$][A-Za-z0-9_$]*$", "u");
-const schema89 = {"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}};
-const pattern61 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
+const pattern71 = new RegExp("^[A-Za-z_$][A-Za-z0-9_$]*$", "u");
+const schema93 = {"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}};
+const pattern65 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
 
 function validate28(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -94,7 +94,7 @@ errors++;
 if(data.lines !== undefined){
 let data1 = data.lines;
 if(typeof data1 === "string"){
-if(!pattern61.test(data1)){
+if(!pattern65.test(data1)){
 const err6 = {instancePath:instancePath+"/lines",schemaPath:"#/properties/lines/pattern",keyword:"pattern",params:{pattern: "^[0-9]+(?:-[0-9]+)?$"},message:"must match pattern \""+"^[0-9]+(?:-[0-9]+)?$"+"\""};
 if(vErrors === null){
 vErrors = [err6];
@@ -286,7 +286,7 @@ vErrors.push(err8);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema84.properties, key0))){
+if(!(func1.call(schema88.properties, key0))){
 const err9 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
@@ -382,7 +382,7 @@ errors++;
 if(data.status !== undefined){
 let data3 = data.status;
 if(!((data3 === "complete") || (data3 === "needs-evidence"))){
-const err17 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema84.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err17 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema88.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err17];
 }
@@ -661,7 +661,7 @@ vErrors.push(err37);
 errors++;
 }
 for(const key1 in data7){
-if(!(func1.call(schema84.properties.findings.items.properties, key1))){
+if(!(func1.call(schema88.properties.findings.items.properties, key1))){
 const err38 = {instancePath:instancePath+"/findings/" + i1,schemaPath:"#/properties/findings/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err38];
@@ -710,7 +710,7 @@ errors++;
 if(data7.type !== undefined){
 let data11 = data7.type;
 if(!((data11 === "refactoring") || (data11 === "report-only"))){
-const err42 = {instancePath:instancePath+"/findings/" + i1+"/type",schemaPath:"#/properties/findings/items/properties/type/enum",keyword:"enum",params:{allowedValues: schema84.properties.findings.items.properties.type.enum},message:"must be equal to one of the allowed values"};
+const err42 = {instancePath:instancePath+"/findings/" + i1+"/type",schemaPath:"#/properties/findings/items/properties/type/enum",keyword:"enum",params:{allowedValues: schema88.properties.findings.items.properties.type.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err42];
 }
@@ -865,7 +865,7 @@ errors++;
 if(data7.confidence !== undefined){
 let data18 = data7.confidence;
 if(!(((data18 === "low") || (data18 === "medium")) || (data18 === "high"))){
-const err54 = {instancePath:instancePath+"/findings/" + i1+"/confidence",schemaPath:"#/properties/findings/items/properties/confidence/enum",keyword:"enum",params:{allowedValues: schema84.properties.findings.items.properties.confidence.enum},message:"must be equal to one of the allowed values"};
+const err54 = {instancePath:instancePath+"/findings/" + i1+"/confidence",schemaPath:"#/properties/findings/items/properties/confidence/enum",keyword:"enum",params:{allowedValues: schema88.properties.findings.items.properties.confidence.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err54];
 }
@@ -903,7 +903,7 @@ errors++;
 if(data7.severity !== undefined){
 let data20 = data7.severity;
 if(!((((data20 === "low") || (data20 === "medium")) || (data20 === "high")) || (data20 === "critical"))){
-const err57 = {instancePath:instancePath+"/findings/" + i1+"/severity",schemaPath:"#/properties/findings/items/properties/severity/enum",keyword:"enum",params:{allowedValues: schema84.properties.findings.items.properties.severity.enum},message:"must be equal to one of the allowed values"};
+const err57 = {instancePath:instancePath+"/findings/" + i1+"/severity",schemaPath:"#/properties/findings/items/properties/severity/enum",keyword:"enum",params:{allowedValues: schema88.properties.findings.items.properties.severity.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err57];
 }
@@ -1085,7 +1085,7 @@ errors++;
 if(data22.status !== undefined){
 let data26 = data22.status;
 if(!(((data26 === "examined") || (data26 === "analyzed-automatically")) || (data26 === "covered-indirectly"))){
-const err72 = {instancePath:instancePath+"/coverage/" + i3+"/status",schemaPath:"#/properties/coverage/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema84.properties.coverage.items.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err72 = {instancePath:instancePath+"/coverage/" + i3+"/status",schemaPath:"#/properties/coverage/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema88.properties.coverage.items.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err72];
 }
@@ -1218,7 +1218,7 @@ errors++;
 if(data29.status !== undefined){
 let data31 = data29.status;
 if(!(((data31 === "blocked") || (data31 === "not-applicable")) || (data31 === "excluded"))){
-const err83 = {instancePath:instancePath+"/exceptions/" + i5+"/status",schemaPath:"#/properties/exceptions/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema84.properties.exceptions.items.properties.status.enum},message:"must be equal to one of the allowed values"};
+const err83 = {instancePath:instancePath+"/exceptions/" + i5+"/status",schemaPath:"#/properties/exceptions/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema88.properties.exceptions.items.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err83];
 }
@@ -1364,7 +1364,7 @@ errors++;
 if(data34.kind !== undefined){
 let data36 = data34.kind;
 if(!(((data36 === "file-history") || (data36 === "symbol-history")) || (data36 === "co-change"))){
-const err95 = {instancePath:instancePath+"/evidenceRequests/" + i6+"/kind",schemaPath:"#/properties/evidenceRequests/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema84.properties.evidenceRequests.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
+const err95 = {instancePath:instancePath+"/evidenceRequests/" + i6+"/kind",schemaPath:"#/properties/evidenceRequests/items/properties/kind/enum",keyword:"enum",params:{allowedValues: schema88.properties.evidenceRequests.items.properties.kind.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err95];
 }
@@ -1422,7 +1422,7 @@ vErrors.push(err99);
 }
 errors++;
 }
-if(!pattern67.test(data38)){
+if(!pattern71.test(data38)){
 const err100 = {instancePath:instancePath+"/evidenceRequests/" + i6+"/symbol",schemaPath:"#/properties/evidenceRequests/items/properties/symbol/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z_$][A-Za-z0-9_$]*$"},message:"must match pattern \""+"^[A-Za-z_$][A-Za-z0-9_$]*$"+"\""};
 if(vErrors === null){
 vErrors = [err100];

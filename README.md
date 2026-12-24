@@ -4,7 +4,7 @@ A Claude Code plugin for repository-wide refactoring audits: independent horizon
 vertical discovery with coverage tracking, cross-review of every finding, a plan the operator
 approves (or, if you grant it, agents decide on), verified implementation in bounded work packages, and a retrospective.
 
-**Status:** 0.3.0. Every stage of an audit runs end to end and the bookkeeping
+**Status:** 0.4.0. Every stage of an audit runs end to end and the bookkeeping
 is complete: preflight, inventory, assignments, derived coverage, a sealed state, a backlog
 across audits and generated documents. Discovery has twenty methods, each with seeded
 defects to prove it on, and can be run one method at a time (`/refactor:analyze`). Review and planning are
@@ -480,9 +480,35 @@ Only `schemaVersion` and `artifactRoot` are required.
   ones.
 - `partition` and `waveSize`: how large an assignment may be and how many agents a stage
   starts at once.
+- `parallelPackages` (1 to 4, default 1): how many approved work packages are implemented
+  side by side, each in a git worktree of its own in the system's temporary directory. See
+  [Implementing side by side](#implementing-side-by-side).
 - A path in `exclude`, `include` or `technologies` that matches no tracked file is named
   when the inventory is written.
 - The config cannot change during an audit; an audit records its hash.
+
+## Implementing side by side
+
+With `parallelPackages` above 1, implementers work ahead while the package before theirs is
+checked, judged and committed. Only the writing is parallel:
+
+- Each implementer has a worktree of its own, on no branch and with nothing installed. It can
+  write only there, inside its own work package's paths, and its own file request. It cannot
+  open or change the audit's working tree. Its edits need no permission prompt: the paths are
+  the ones you approved, and nothing in that worktree is in yours yet.
+- A finished package's files are copied into the audit's working tree, one package at a time.
+  There the project's checks run, an independent verifier judges the diff, and the CLI
+  commits, exactly as without `parallelPackages`.
+- A package starts only when every package it depends on is committed, and never while an
+  unfinished package before it, or one that is being worked on, touches the same files.
+- A change that is not what the hooks saw the implementer write, or that lies outside its
+  paths, is not taken over. An implementer that stops coming back is replaced once. After
+  that, the package is implemented in the audit's own working tree.
+
+The worktrees are removed as the packages land. After giving an audit up by removing its
+folder, delete the `refactor-ahead-*` folder in the temporary directory and run
+`git worktree prune`. Two or three is a good number: checks and verification stay serial, so
+more implementers mostly wait.
 
 ## Permissions and data
 
@@ -610,9 +636,9 @@ can start Claude Code itself:
   formatter made of it, and the check results), and a verifier that read first would
   judge a diff that is not the one committed. The config that names the commands cannot
   change during an audit, and the implementer cannot write git hooks.
-- Work packages are implemented one at a time, in the audit's own working tree. Parallel
-  work packages in separate worktrees are not built: each worktree would need the
-  repository's dependencies installed before its checks could run.
+- Work packages are checked, judged and committed one at a time, in the audit's own working
+  tree, also with `parallelPackages`: checks in several worktrees would need the repository's
+  dependencies installed in each.
 - One architect writes one plan from every accepted finding, and one session starts every
   agent of a stage. Both limit an audit to about 30 assignments (see "How much to audit at
   once"); consolidation in levels and a session per wave are not built.

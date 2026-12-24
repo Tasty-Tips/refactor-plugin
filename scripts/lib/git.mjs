@@ -1,7 +1,7 @@
 /**
  * The few git questions the plugin asks, each as one `git` process started without a shell.
- * Nothing here writes to the repository except `commitPaths`, `createBranch` and
- * `restorePaths` (and `unstage`, which touches the index only), which only the CLI calls (never a hook). Nothing here talks to a remote:
+ * Nothing here writes to the repository except `commitPaths`, `createBranch`, `addWorktree`,
+ * `removeWorktree` and `restorePaths` (and `unstage`, which touches the index only), which only the CLI calls (never a hook). Nothing here talks to a remote:
  * the plugin never fetches, pushes or opens a pull request.
  */
 
@@ -206,6 +206,31 @@ export function worktreeBranches(root) {
             .filter((line) => line.startsWith("branch refs/heads/"))
             .map((line) => line.slice("branch refs/heads/".length))
     );
+}
+
+/**
+ * Checks a commit out in a worktree of its own, on no branch. The repository's hooks do not
+ * run: nothing is built or installed there.
+ */
+export const addWorktree = (root, path, commit) =>
+    git(root, [
+        "-c",
+        "core.hooksPath=/dev/null",
+        "worktree",
+        "add",
+        "--quiet",
+        "--detach",
+        path,
+        commit,
+    ]);
+
+/** Removes a worktree `addWorktree` made, with whatever is in it; nothing when it is gone. */
+export function removeWorktree(root, path) {
+    run(root, ["worktree", "remove", "--force", "--force", path]);
+    // A folder git no longer knows, left by a run that died. Only ever one of the plugin's own
+    if (/[\\/]refactor-ahead-[0-9a-f]{12}[\\/]/.test(path))
+        rmSync(path, { recursive: true, force: true });
+    run(root, ["worktree", "prune"]);
 }
 
 /**

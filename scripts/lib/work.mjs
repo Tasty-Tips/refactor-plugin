@@ -26,14 +26,15 @@ export function writeWork(audit, name, text) {
  * orchestrator then passes on two lines instead of copying the brief, and cannot get it wrong.
  *
  * @param {import("./project.mjs").AuditContext} context
- * @param {{ agent: string, prompt: string }} step
+ * @param {{ agent: string, prompt: string, file?: string }} step `file` names the brief when
+ *   its name means something (a lane's).
  * @returns {string}
  */
-export function briefPrompt({ root, audit }, { agent, prompt }) {
+export function briefPrompt({ root, audit }, { agent, prompt, file }) {
     // The first line names the audit and the assignment or the work package: one file each,
     // under a name that tells another agent nothing
     const [first] = prompt.split("\n");
-    const name = `brief-${textHash(`${agent}\n${first}`).slice(0, 16)}.md`;
+    const name = file ?? `brief-${textHash(`${agent}\n${first}`).slice(0, 16)}.md`;
     writeWork(audit, name, `${prompt}\n`);
     return `${first}\nYour whole brief is the file ${join(root, workFile(audit, name))}. Read it in full before anything else, then carry it out exactly.`;
 }
