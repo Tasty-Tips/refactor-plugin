@@ -2,6 +2,16 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
+## 0.4.1 (2026-12-24)
+
+- A work package may name files with square brackets, as file-based routers use them
+  (`app/post/[id].tsx`). A plan or a file request with such a path was refused. Brackets are
+  plain characters everywhere: in git commands, the guards and parallel worktrees.
+- A file request no longer takes an ignored file such as `[id].tsx` for a tracked one because
+  its neighbour `i.tsx` is tracked.
+
+Upgrading: finish or give up any open audit first.
+
 ## 0.4.0 (2026-12-24)
 
 Work packages implemented side by side, off by default.

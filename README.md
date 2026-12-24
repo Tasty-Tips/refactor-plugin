@@ -4,7 +4,7 @@ A Claude Code plugin for repository-wide refactoring audits: independent horizon
 vertical discovery with coverage tracking, cross-review of every finding, a plan the operator
 approves (or, if you grant it, agents decide on), verified implementation in bounded work packages, and a retrospective.
 
-**Status:** 0.4.0. Every stage of an audit runs end to end and the bookkeeping
+**Status:** 0.4.1. Every stage of an audit runs end to end and the bookkeeping
 is complete: preflight, inventory, assignments, derived coverage, a sealed state, a backlog
 across audits and generated documents. Discovery has twenty methods, each with seeded
 defects to prove it on, and can be run one method at a time (`/refactor:analyze`). Review and planning are

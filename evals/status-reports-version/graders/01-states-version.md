@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: "\\b0\\.4\\.0\\b"
+pattern: "\\b0\\.4\\.1\\b"
 match: contains
 target: last_message
 ---

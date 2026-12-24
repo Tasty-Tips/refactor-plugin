@@ -342,3 +342,60 @@ test("an autonomous audit works ahead as well and does not count waiting as stan
     doDeletion(root, "agent-b");
     assert.match(await ok(root, "package", "wait", "--continue"), /taken over: WP6/);
 });
+
+test("files with brackets in their names go through lanes, checks and commits as plain names", async () => {
+    // `[id].mjs` as a pattern matches `i.mjs`: the neighbour must never be taken for it
+    const [ROUTE, DECOY] = ["[id].mjs", "i.mjs"].map((name) => `packages/web/app/post/${name}`);
+    const configure = (config) => {
+        config.parallelPackages = 2;
+    };
+    const { root } = await fixture("consolidation", undefined, { name: "lanes-2", configure });
+    roots.push(root);
+    mark(root);
+    const plan = structuredClone(PLAN);
+    plan.workPackages.find(({ id }) => id === "WP2").paths.push(ROUTE, DECOY);
+    const later = plan.workPackages.find(({ id }) => id === "WP3");
+    later.paths.push(ROUTE);
+    for (const [id, reviewed] of [
+        ["A1-quality", REVIEW_A1],
+        ["A2-domain", REVIEW_A2],
+    ])
+        if (!existsSync(join(root, AUDIT_REL, `reviews/${id}.review.json`)))
+            writeAs(root, "findings-reviewer", `${AUDIT_REL}/reviews/${id}.review.json`, reviewed);
+    writeAs(root, "refactoring-architect", `${AUDIT_REL}/plan.json`, plan);
+    if (state(root).stage === "consolidation") await ok(root, "advance");
+    const digest = /^Digest: (\S+)$/m.exec(await ok(root, "digest", "--select", "I2"));
+    await approve(await loadContext(root), digest[1], { home: HOME });
+    await ok(root, "advance", "--continue");
+
+    // New files, in a new folder
+    const first = laneOf(root, "WP2").path;
+    reads(root, "agent-a", briefOf(root, "WP2"));
+    const index = join(first, "packages/core/src/index.mjs");
+    edits(root, "agent-a", join(first, CHUNK), "export const chunk = (list) => [list];\n");
+    edits(root, "agent-a", index, `${readFileSync(index, "utf8")}export * from "./chunk.mjs";\n`);
+    edits(root, "agent-a", join(first, ROUTE), "export const route = 1;\n");
+    edits(root, "agent-a", join(first, DECOY), "export const decoy = 1;\n");
+    ends(root, "agent-a");
+    assert.match(await ok(root, "package", "wait", "--continue"), /taken over: WP2/);
+    assert.equal(entryOf(root, "WP2").landing, undefined);
+    judge(root, "WP2");
+    await ok(root, "package", "settle", "--continue");
+    assert.match(git(root, "show", `HEAD:${ROUTE}`), /route = 1/);
+
+    // A tracked one, whose neighbour is outside the work package's paths
+    const second = laneOf(root, "WP3").path;
+    reads(root, "agent-b", briefOf(root, "WP3"));
+    const refused = guard(root, "agent-b", join(second, DECOY));
+    assert.equal(refused.decision, "deny");
+    assert.match(refused.reason, /may change only .*\[id\]\.mjs/);
+    edits(root, "agent-b", join(second, ROUTE), "export const route = 2;\n");
+    ends(root, "agent-b");
+    assert.match(await ok(root, "package", "wait", "--continue"), /taken over: WP3/);
+    assert.match(readFileSync(join(root, ROUTE), "utf8"), /route = 2/, "landed, not thrown away");
+    judge(root, "WP3");
+    await ok(root, "package", "settle", "--continue");
+    assert.match(git(root, "show", `HEAD:${ROUTE}`), /route = 2/);
+    assert.match(git(root, "show", `HEAD:${DECOY}`), /decoy = 1/);
+    assert.equal(git(root, "status", "--porcelain", "--", "packages"), "");
+});
