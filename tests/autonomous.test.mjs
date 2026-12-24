@@ -89,7 +89,12 @@ async function look(root, minute = 0) {
         home: HOME,
         now: new Date(Date.UTC(2030, 0, 1, 0, 2 * minute)),
     });
-    return out.join("\n");
+    // The briefs are in files: read here as the agents do
+    return out
+        .join("\n")
+        .replace(/Your whole brief is the file (\S+\.md)\..*/g, (_, file) =>
+            readFileSync(file, "utf8")
+        );
 }
 
 const hashIn = (brief, name) => new RegExp(`${name} "([0-9a-f]{64})"`).exec(brief)[1];

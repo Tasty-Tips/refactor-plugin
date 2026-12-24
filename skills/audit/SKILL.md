@@ -30,9 +30,14 @@ The audit as it stands:
       reported. `cli package settle` is how a verifier's judgement takes effect: it commits
       on a pass and sends the work package back on a fail. After a fail it is still the
       next command to run.
+      A command printed with `--continue` goes on by itself: it carries out the following
+      steps that need nobody and ends with the new status, also when it was refused. It can
+      run the repository's checks: give that Bash call the longest timeout there is (10
+      minutes), and wait for it.
     - `agent:` Start that agent with the Agent tool: `subagent_type` is the agent's name,
       `model` and `effort` as printed (leave out a parameter the tool does not have), and
-      `prompt` is the brief between `<<<` and `>>>`, word for word, with nothing added.
+      `prompt` is the text between `<<<` and `>>>`, word for word, with nothing added. It
+      names the file that holds the agent's brief: do not open that file yourself.
       Start every agent listed in the same message so they run side by side, and wait for
       them (not in the background). Agents of one stage must not learn of each other: never
       pass one agent's output or path to another. A large stage is listed a wave at a time:
@@ -41,14 +46,15 @@ The audit as it stands:
       A `note:` line in a command's own output (the inventory's, on a path of the config
       that matches nothing or an audit that is too large) is for the user as well: pass
       it on as printed and go on.
-    - After `cli package check` (not in autonomous mode): when an acceptance criterion in the brief needs a run that is
-      not among the project's checks (a suite against a local database, say), do that run
-      yourself, within the project's own rules for its services, save the whole output with
-      the command and its exit code to a file outside the repository, and record it with
-      `cli package evidence <file>` before the verifier starts. Record what came out, a
-      failure too; never edit it.
-3. Look at the status again. When it says `gate: holds`, run `cli advance` and go to 1.
-   Otherwise the remaining `next:` steps say what is still missing.
+    - After `cli package check` (not in autonomous mode): when an acceptance criterion the
+      check prints needs a run that is not among the project's checks (a suite against a
+      local database, say), do that run yourself, within the project's own rules for its
+      services, save the whole output with the command and its exit code to a file outside
+      the repository, record it with `cli package evidence <file>`, and look at the status
+      again before the verifier starts. Record what came out, a failure too; never edit it.
+3. Go to 1 with the status the last command printed. Ask for it with `cli status` only when
+   the last thing you did was not a command with `--continue` (a wave of agents, say). When
+   it says `gate: holds`, the step is `cli advance`, as printed.
 
 Starting an audit: when the status says `audit: none`, run `cli preflight` followed by the
 paths from the arguments (none means the whole repository; `--one-stage` is for
@@ -89,13 +95,16 @@ is at the keyboard:
   suggest which option to take. A selection the CLI refuses (a missing dependency, two
   options of one conflict) is reported as refused, with its reason, and not repaired by you. Once the status shows the gate
   holds, the user has approved, or has declined the whole plan (the status says which): go
-  on with `cli advance`. Declining is the user's too, by typing `/refactor:drop plan
+  on with `cli advance`. Say with the digest that the implementation is cheapest in a fresh
+  session: after approving, `/clear` and then `/refactor:audit`; everything it needs is on
+  disk. Declining is the user's too, by typing `/refactor:drop plan
 <reason>`: mention it once as the other way out, never type or recommend it. Only the user approves, by typing the command it prints. Never type, run, start or
   imitate that command in any form, and never write an approval record: an approval you
   produce is worthless, and preventing it is what this workflow is for.
 - **The same blocker survives two attempts.** Report it and stop. Do not edit an artifact to
   get past a gate and do not write an agent's file for it: the audit checks who wrote what.
-- **`--one-stage` is among the arguments.** Stop after one successful `cli advance`.
+- **`--one-stage` is among the arguments.** Leave `--continue` out of every command, look at
+  the status after each, and stop after one successful `cli advance`.
 - **A refusal you cannot resolve by repeating the named step** (the branch or the source
   changed, another plugin version, a failed verification that keeps failing): report it.
 - **A work package keeps failing.** When the status notes that only the operator can end

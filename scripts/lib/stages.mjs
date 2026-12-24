@@ -876,9 +876,9 @@ export async function inspect(context, { home } = {}) {
                 () => false
             )
         );
-        // Nobody will read the plan before it is decided on: a criterion that needs a file the
-        // work package may not change would fail its verification for good
-        if (autonomous && stage === "consolidation")
+        // A criterion that needs a file the work package may not change would fail its
+        // verification for good, after the work is done
+        if (stage === "consolidation")
             planOwn.push(
                 ...criteriaOutsidePaths(plan, trackedFiles(root)).map(
                     ({ id, path }) =>

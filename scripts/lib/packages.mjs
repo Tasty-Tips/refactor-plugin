@@ -45,6 +45,7 @@ import {
     runsHead,
     verificationFile,
 } from "./stages.mjs";
+import { workFile, writeWork } from "./work.mjs";
 
 /** The approval with its packages, or a refusal when the approval does not hold. */
 async function approved(context, home, ...stages) {
@@ -148,8 +149,8 @@ export async function startPackage(context, { home, now = new Date() } = {}) {
  *
  * @param {import("./project.mjs").AuditContext} context
  * @param {{ home?: string, withServices?: boolean }} [options]
- * @returns {Promise<{ id: string, diffHash: string, files: string[] }>} `files` is what the
- *   file request did, one line each.
+ * @returns {Promise<{ id: string, diffHash: string, files: string[], criteria: string[] }>}
+ *   `files` is what the file request did, one line each.
  */
 export async function checkPackage(context, { home, withServices } = {}) {
     const { root, audit, state, config } = context;
@@ -215,12 +216,13 @@ export async function checkPackage(context, { home, withServices } = {}) {
         }
     };
     refuseFailed(changeHash(workingDiff(root, active.paths), entry.commitBody));
-    let { results, output } = runChecks(root, config, ["impacted"], { withServices });
+    let { results, output, whole } = runChecks(root, config, ["impacted"], { withServices });
     // Nobody is there to tell a check that stumbled from one that fails: it is run once more,
     // and both runs are on record for the verifier
     if (autonomous && regressions(state.baseline, results).length > 0) {
         const again = runChecks(root, config, ["impacted"], { withServices });
         results = again.results;
+        whole = `First run:\n\n${whole}\nSecond run:\n\n${again.whole}`;
         output = `First run: a check failed.\n\n${output}\nSecond run of the same checks on the same change:\n\n${again.output}`;
     }
     // A check that writes (a formatter) may have reformatted what the package changed: that
@@ -241,6 +243,11 @@ export async function checkPackage(context, { home, withServices } = {}) {
         ]);
     }
     refuseFailed(changeHash(diff, entry.commitBody));
+    if (results.some(({ exitCode }) => exitCode)) {
+        const file = `${active.id}.checks.txt`;
+        writeWork(audit, file, whole);
+        output = `The whole output, when what is below does not say enough: ${workFile(audit, file)}\n\n${output}`;
+    }
     for (const [kind, text] of [
         ["diff", diff],
         [
@@ -272,7 +279,12 @@ export async function checkPackage(context, { home, withServices } = {}) {
         delete entry.failedBy;
     }
     await saveState(context);
-    return { id: active.id, diffHash: entry.diffHash, files };
+    return {
+        id: active.id,
+        diffHash: entry.diffHash,
+        files,
+        criteria: active.acceptanceCriteria,
+    };
 }
 
 const MAX_RUNS = 40_000;

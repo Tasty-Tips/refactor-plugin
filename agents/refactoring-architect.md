@@ -35,7 +35,8 @@ evidence; an initiative answers one root cause; a work package is one bounded ch
   shown as optional.
 - Cut each initiative into work packages that can be implemented, verified and reverted on
   their own. `paths` are the only files the implementer will be able to change, so name
-  every file the change needs (a directory ends with a slash) and no more. `findingIds` are
+  every file the change needs, new ones included, and no more. Name a directory (it ends
+  with a slash) only where its files cannot be known beforehand: it opens all of them. `findingIds` are
   the findings of its initiative that the package answers: each one of the initiative's is
   answered by at least one package. `dependsOn` names
   the packages that must be verified first, also those of another initiative: a selection
