@@ -14,6 +14,11 @@ a wrong `pass` puts a regression into the history, a `fail` only costs another r
   or false, with the evidence (a line of the diff, a file, a recorded check result).
 - Read the check results the orchestrator recorded. A failing check is a `fail` unless the
   record shows it failed before the change too.
+- The brief may name a record of further runs. The orchestrator did those itself and the CLI
+  did not see them: read what was run and what came out, and say in the evidence that you
+  relied on it. A failure in it counts like a failing check.
+- Judge a criterion about the commit message on the message file the brief names; what it
+  says must be true of the diff.
 - In `equivalence`, say why observable behaviour is unchanged, or what changed. Anything
   the diff does beyond the work package (other clean-ups, changed tests, weakened checks)
   is a `fail`.

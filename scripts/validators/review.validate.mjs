@@ -9,7 +9,7 @@ const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const schema145 = {"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}};
 const schema146 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
 const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
-const pattern57 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
+const pattern58 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
 
 function validate37(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -92,7 +92,7 @@ errors++;
 if(data.lines !== undefined){
 let data1 = data.lines;
 if(typeof data1 === "string"){
-if(!pattern57.test(data1)){
+if(!pattern58.test(data1)){
 const err6 = {instancePath:instancePath+"/lines",schemaPath:"#/properties/lines/pattern",keyword:"pattern",params:{pattern: "^[0-9]+(?:-[0-9]+)?$"},message:"must match pattern \""+"^[0-9]+(?:-[0-9]+)?$"+"\""};
 if(vErrors === null){
 vErrors = [err6];

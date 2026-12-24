@@ -59,7 +59,7 @@ const ancestors = (path) =>
  * @param {import("./project.mjs").AuditContext} context
  * @param {any} active The approved work package.
  * @param {import("./readlog.mjs").LogEntry[]} log
- * @returns {Promise<{ exists: boolean, resumed: boolean, problems: string[], operations: any[], author: string | null }>}
+ * @returns {Promise<{ exists: boolean, resumed: boolean, problems: string[], operations: any[], commitBody?: string, author: string | null }>}
  *   `operations` are the request's, when there are no problems. `resumed` is a request a
  *   run that died had begun to carry out: only there `done` marks an operation as finished
  *   already.
@@ -189,6 +189,9 @@ export async function loadRequest(context, active, log) {
         resumed,
         problems,
         operations: problems.length === 0 ? operations : [],
+        ...(problems.length === 0 && document.commitBody
+            ? { commitBody: document.commitBody.trim() }
+            : {}),
         author: writer?.agent ?? null,
     };
 }
@@ -257,7 +260,11 @@ export async function applyRequest(context, active, entry, log) {
         while (existsSync(join(root, appliedRequestFile(audit, active.id, n)))) n += 1;
         entry.fileRequests = n;
         renameSync(applying, join(root, appliedRequestFile(audit, active.id, n)));
-        if (request.operations.length === 0) done.push("an earlier file request was withdrawn");
+        if (request.commitBody) {
+            entry.commitBody = request.commitBody;
+            done.push("recorded the text of the commit message");
+        } else if (request.operations.length === 0)
+            done.push("an earlier file request was withdrawn");
     }
     return done;
 }

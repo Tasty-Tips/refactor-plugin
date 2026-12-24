@@ -1151,3 +1151,79 @@ test("a check that undoes the change leaves nothing to verify", async () => {
     );
     assert.equal(entryOf(root, "WP1").status, "active");
 });
+
+test("the text of the commit message is the implementer's, judged with the change and committed below the subject", async () => {
+    const root = await failedVerification();
+    const request = (extra) =>
+        writeAs(root, "refactoring-implementer", `${AUDIT_REL}/requests/WP1.files.json`, {
+            schemaVersion: 1,
+            auditId: AUDIT_ID,
+            workPackageId: "WP1",
+            operations: [],
+            ...extra,
+        });
+    const failed = entryOf(root, "WP1").failedDiffHash;
+    assert.match(await ok(root, "status"), /put that text in "commitBody" of the same request/);
+    // The same change without a new text is still the one the verifier failed
+    await refused(root, ["package", "check"], /this is the change the verification failed/);
+    request({ commitBody: "Surviving test: tests/format.test.mjs\nNothing else covers it." });
+    assert.match(await ok(root, "status"), /run: .* package check/);
+    assert.match(
+        await ok(root, "package", "check"),
+        /^file request: recorded the text of the commit message$/m
+    );
+    assert.notEqual(entryOf(root, "WP1").diffHash, failed);
+    const message = text(root, `${AUDIT_REL}/evidence/packages/WP1.commit.txt`);
+    assert.match(message, /^refactor: .* WP1\)\n\nSurviving test: tests\/format\.test\.mjs\n/);
+    await ok(root, "advance");
+    assert.match(
+        await ok(root, "status"),
+        /The message the change is committed with: .*WP1\.commit\.txt/
+    );
+    writeAs(
+        root,
+        "refactoring-verifier",
+        VERIFICATION,
+        verification(entryOf(root, "WP1").diffHash)
+    );
+    await ok(root, "package", "settle");
+    assert.equal(git(root, "log", "-1", "--format=%B"), message.trim());
+});
+
+test("a run the orchestrator did itself reaches the verifier, for the change that was checked only", async () => {
+    const { root } = await fixture("implementation");
+    const outside = mkdtempSync(join(HOME, "runs-"));
+    const log = join(outside, "db.txt");
+    writeFileSync(log, "$ npm run test:db\nexit code: 0\n45 tests passed\n");
+    await refused(root, ["package", "evidence", log], /has not passed its check/);
+    removeDeadExport(root);
+    await ok(root, "package", "check");
+    await ok(root, "advance");
+    assert.doesNotMatch(await ok(root, "status"), /Further runs/);
+
+    const runs = `${AUDIT_REL}/evidence/packages/WP1.runs.txt`;
+    await refused(root, ["package", "evidence"], /an absolute path/);
+    await refused(root, ["package", "evidence", join(outside, "none.txt")], /does not exist/);
+    await refused(root, ["package", "evidence", join(root, "notes.txt")], /inside the repository/);
+    writeFileSync(join(outside, ".env"), "SECRET=1\n");
+    await refused(root, ["package", "evidence", join(outside, ".env")], /\.txt or \.log/);
+    symlinkSync(join(outside, ".env"), join(outside, "link.txt"));
+    await refused(root, ["package", "evidence", join(outside, "link.txt")], /not a regular file/);
+    assert.equal(existsSync(join(root, runs)), false);
+
+    await ok(root, "package", "evidence", log);
+    await ok(root, "package", "evidence", log);
+    assert.match(text(root, runs), /the plugin's CLI did not run them/);
+    assert.equal(text(root, runs).match(/45 tests passed/g).length, 2);
+    assert.match(await ok(root, "status"), /the CLI did not run them\): .*WP1\.runs\.txt/);
+
+    // Another change: the record no longer speaks for it
+    writeFileSync(
+        join(root, runs),
+        text(root, runs).replace(/diffHash \w{8}/, "diffHash 00000000")
+    );
+    assert.doesNotMatch(await ok(root, "status"), /Further runs/);
+    // What was changed after the check has no record at all
+    appendFileSync(join(root, FORMAT), "// later\n");
+    await refused(root, ["package", "evidence", log], /changed after it was checked/);
+});

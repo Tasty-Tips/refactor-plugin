@@ -41,6 +41,12 @@ The audit as it stands:
       A `note:` line in a command's own output (the inventory's, on a path of the config
       that matches nothing or an audit that is too large) is for the user as well: pass
       it on as printed and go on.
+    - After `cli package check`: when an acceptance criterion in the brief needs a run that is
+      not among the project's checks (a suite against a local database, say), do that run
+      yourself, within the project's own rules for its services, save the whole output with
+      the command and its exit code to a file outside the repository, and record it with
+      `cli package evidence <file>` before the verifier starts. Record what came out, a
+      failure too; never edit it.
 3. Look at the status again. When it says `gate: holds`, run `cli advance` and go to 1.
    Otherwise the remaining `next:` steps say what is still missing.
 

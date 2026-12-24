@@ -18,7 +18,10 @@
  *   digest [--select <ids>]              put a selection of the plan forward and print its digest
  *   advance                              move to the next stage, if the current one's gate holds;
  *                                        the last one closes the audit and commits its folder
- *   package start|check|settle|drop      one approved work package: pick it; carry out its file
+ *   package evidence <file>             keep the output of a run done outside the CLI for the verifier
+ *   package evidence <file>             Keep the saved output of a run you did yourself (a .txt or
+                                      .log file outside the repository) for the verifier
+  package start|check|settle|drop      one approved work package: pick it; carry out its file
  *                                        request and check it; settle it by its verification
  *                                        (commit on a pass, back to implementation otherwise);
  *                                        set aside what the operator dropped
@@ -68,7 +71,13 @@ import {
     unusedMethods,
 } from "./lib/inventory.mjs";
 import { advanceAudit, writeCoverage, writeSummary } from "./lib/outputs.mjs";
-import { checkPackage, dropPackages, settlePackage, startPackage } from "./lib/packages.mjs";
+import {
+    checkPackage,
+    dropPackages,
+    recordRun,
+    settlePackage,
+    startPackage,
+} from "./lib/packages.mjs";
 import { underPath } from "./lib/paths.mjs";
 import { planDigest, selectionOf } from "./lib/plan.mjs";
 import { PROJECT_CONFIG_PATH, pluginVersion } from "./lib/plugin-info.mjs";
@@ -990,6 +999,12 @@ const COMMANDS = {
             io.out(
                 `checked: ${id} stays inside its paths and no check regressed (diffHash ${diffHash})`
             );
+            io.out(
+                `if a criterion needs a run that is not among these checks, do it now and record its saved output before the verifier starts: package evidence <absolute path to a .txt or .log file>`
+            );
+        } else if (rest[0] === "evidence") {
+            const { id, file } = await recordRun(context, rest[1], settings);
+            io.out(`recorded: a run for ${id}, in ${file}`);
         } else if (rest[0] === "settle") {
             const { id, commit, overruled, sentBack } = await settlePackage(context, settings);
             if (sentBack) io.out(`settled: ${plain(sentBack)}`);

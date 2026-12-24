@@ -11,8 +11,8 @@ const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
-const pattern98 = new RegExp("^[^-\\s][^\\s]*$", "u");
-const pattern103 = new RegExp("^[a-z0-9][a-z0-9-]{0,63}$", "u");
+const pattern99 = new RegExp("^[^-\\s][^\\s]*$", "u");
+const pattern104 = new RegExp("^[a-z0-9][a-z0-9-]{0,63}$", "u");
 
 function validate34(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="project-config.schema.json" */;
@@ -155,7 +155,7 @@ errors++;
 if(data.baseBranch !== undefined){
 let data4 = data.baseBranch;
 if(typeof data4 === "string"){
-if(!pattern98.test(data4)){
+if(!pattern99.test(data4)){
 const err11 = {instancePath:instancePath+"/baseBranch",schemaPath:"#/properties/baseBranch/pattern",keyword:"pattern",params:{pattern: "^[^-\\s][^\\s]*$"},message:"must match pattern \""+"^[^-\\s][^\\s]*$"+"\""};
 if(vErrors === null){
 vErrors = [err11];
@@ -533,7 +533,7 @@ const len4 = data16.length;
 for(let i6=0; i6<len4; i6++){
 let data17 = data16[i6];
 if(typeof data17 === "string"){
-if(!pattern103.test(data17)){
+if(!pattern104.test(data17)){
 const err40 = {instancePath:instancePath+"/technologies/" + i5+"/add/" + i6,schemaPath:"#/$defs/technologyNames/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,63}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,63}$"+"\""};
 if(vErrors === null){
 vErrors = [err40];
@@ -608,7 +608,7 @@ const len5 = data18.length;
 for(let i8=0; i8<len5; i8++){
 let data19 = data18[i8];
 if(typeof data19 === "string"){
-if(!pattern103.test(data19)){
+if(!pattern104.test(data19)){
 const err45 = {instancePath:instancePath+"/technologies/" + i5+"/remove/" + i8,schemaPath:"#/$defs/technologyNames/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,63}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,63}$"+"\""};
 if(vErrors === null){
 vErrors = [err45];

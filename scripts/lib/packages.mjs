@@ -8,12 +8,19 @@
  * verifier for that very change. `drop` sets aside what the operator gave up.
  */
 
-import { existsSync, renameSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readFileSync, renameSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 
 import { approvalProblems, outside, some } from "./approval.mjs";
 import { regressions, runChecks } from "./checks.mjs";
-import { commitMessage, droppedPackages, overruleFor, readDecisions } from "./decisions.mjs";
+import {
+    changeHash,
+    commitMessage,
+    droppedPackages,
+    fullCommitMessage,
+    overruleFor,
+    readDecisions,
+} from "./decisions.mjs";
 import {
     changedPaths,
     commitPaths,
@@ -23,8 +30,7 @@ import {
     unstage,
     workingDiff,
 } from "./git.mjs";
-import { textHash } from "./hashing.mjs";
-import { ignoresCase, underPath } from "./paths.mjs";
+import { ignoresCase, realPath, relativeInside, underPath } from "./paths.mjs";
 import { FORMAT_SETTINGS, Problems, artifactRoot, saveState, writeText } from "./project.mjs";
 import { readLog } from "./readlog.mjs";
 import { applyRequest, loadRequest } from "./requests.mjs";
@@ -35,6 +41,7 @@ import {
     moveTo,
     packageEntry,
     packageEvidence,
+    runsHead,
     verificationFile,
 } from "./stages.mjs";
 
@@ -202,7 +209,7 @@ export async function checkPackage(context, { home, withServices } = {}) {
             ]);
         }
     };
-    refuseFailed(textHash(workingDiff(root, active.paths)));
+    refuseFailed(changeHash(workingDiff(root, active.paths), entry.commitBody));
     const { results, output } = runChecks(root, config, ["impacted"], { withServices });
     // A check that writes (a formatter) may have reformatted what the package changed: that
     // is part of the change, and the verifier judges it. Anything else it wrote is nobody's
@@ -221,9 +228,10 @@ export async function checkPackage(context, { home, withServices } = {}) {
             `work package ${active.id}: after the checks nothing is left of the change (a check that rewrites files undid it)`,
         ]);
     }
-    refuseFailed(textHash(diff));
+    refuseFailed(changeHash(diff, entry.commitBody));
     for (const [kind, text] of [
         ["diff", diff],
+        ["commit.txt", `${fullCommitMessage(audit, active, entry)}\n`],
         ["checks.txt", output || "(the project config names no impacted checks)\n"],
     ]) {
         const file = join(root, packageEvidence(audit, active.id, kind));
@@ -235,13 +243,13 @@ export async function checkPackage(context, { home, withServices } = {}) {
         entry.status = "active";
         delete entry.diffHash;
         // Remembered, so the implementer is sent back to it instead of the check running again
-        entry.failedDiffHash = textHash(diff);
+        entry.failedDiffHash = changeHash(diff, entry.commitBody);
         entry.failedBy = "checks";
         await saveState(context);
         throw new Problems(regressed);
     }
     entry.status = "implemented";
-    entry.diffHash = textHash(diff);
+    entry.diffHash = changeHash(diff, entry.commitBody);
     // An overruled change keeps the mark of the failed verification until it is settled
     if (!overruleFor(decisions, active.id, entry.diffHash)) {
         delete entry.failedDiffHash;
@@ -249,6 +257,59 @@ export async function checkPackage(context, { home, withServices } = {}) {
     }
     await saveState(context);
     return { id: active.id, diffHash: entry.diffHash, files };
+}
+
+const MAX_RUNS = 40_000;
+
+/**
+ * Keeps the output of a run the orchestrator did itself (a suite that needs a database, say)
+ * as evidence for the verifier. The CLI runs nothing here and says so in the file. The record
+ * holds for the change as it was checked: a revised one needs a new run. Several records of
+ * one change follow each other.
+ *
+ * @param {import("./project.mjs").AuditContext} context
+ * @param {string | undefined} source The saved output, as an absolute path: a .txt or .log
+ *   file outside the repository.
+ * @param {{ home?: string, now?: Date }} [options]
+ * @returns {Promise<{ id: string, file: string }>}
+ */
+export async function recordRun(context, source, { home, now = new Date() } = {}) {
+    const { root, audit } = context;
+    const { active, entry } = activePackage(
+        context,
+        await approved(context, home, "implementation", "verification")
+    );
+    if (entry.status !== "implemented")
+        throw new Problems([
+            `work package ${active.id} has not passed its check: a run is recorded for the change that was checked`,
+        ]);
+    if (changeHash(workingDiff(root, active.paths), entry.commitBody) !== entry.diffHash)
+        throw new Problems([
+            `work package ${active.id} changed after it was checked: check it again`,
+        ]);
+    if (!source || !isAbsolute(source) || !/\.(txt|log)$/.test(source))
+        throw new Problems([
+            "name the saved output of the run: an absolute path to a .txt or .log file",
+        ]);
+    if (relativeInside(realPath(root), realPath(source), true) !== null)
+        throw new Problems([`${source} lies inside the repository: save the output outside it`]);
+    let stat;
+    try {
+        stat = lstatSync(source);
+    } catch {
+        throw new Problems([`${source} does not exist`]);
+    }
+    if (!stat.isFile()) throw new Problems([`${source} is not a regular file`]);
+    const said = readFileSync(source, "utf8").trim();
+    if (said === "") throw new Problems([`${source} is empty`]);
+    const file = packageEvidence(audit, active.id, "runs.txt");
+    const head = runsHead(entry.diffHash);
+    const earlier = existsSync(join(root, file)) ? readFileSync(join(root, file), "utf8") : "";
+    writeText(
+        join(root, file),
+        `${earlier.startsWith(head) ? earlier : head}\n--- recorded ${now.toISOString()}\n${said.length > MAX_RUNS ? `(the last ${MAX_RUNS} characters)\n${said.slice(-MAX_RUNS)}` : said}\n`
+    );
+    return { id: active.id, file };
 }
 
 /**
@@ -302,7 +363,7 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
     ) {
         return finish(headCommit(root));
     }
-    if (textHash(workingDiff(root, active.paths)) !== entry.diffHash) {
+    if (changeHash(workingDiff(root, active.paths), entry.commitBody) !== entry.diffHash) {
         throw new Problems([
             `work package ${active.id} changed after it was checked: check it again`,
         ]);
@@ -343,7 +404,7 @@ export async function settlePackage(context, { home, now = new Date() } = {}) {
             path === `${artifactRoot(config)}/${FORMAT_SETTINGS}` ||
             active.paths.some((prefix) => underPath(path, prefix))
     );
-    return finish(commitPaths(root, paths, message));
+    return finish(commitPaths(root, paths, fullCommitMessage(audit, active, entry)));
 }
 
 /**

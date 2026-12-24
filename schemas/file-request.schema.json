@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "file-request.schema.json",
     "title": "File request of one work package",
-    "description": "What an implementer, who can write and edit files but not delete or move them, asks the CLI to do inside its work package's paths. Written by that implementer only; the CLI checks every path and carries the request out once, before the work package's check.",
+    "description": "What an implementer, who can write and edit files but not delete or move them, asks the CLI to do inside its work package's paths. It also carries the text of the commit message, when the work package asks for one. Written by that implementer only; the CLI checks every path and carries the request out once, before the work package's check.",
     "type": "object",
     "additionalProperties": false,
     "required": ["schemaVersion", "auditId", "workPackageId", "operations"],
@@ -15,6 +15,13 @@
         },
         "workPackageId": {
             "$ref": "#/$defs/id"
+        },
+        "commitBody": {
+            "description": "Text below the subject of the work package's commit, when an acceptance criterion asks the message to say something. Part of what the verifier judges. A later request without it keeps the earlier text.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "pattern": "^(?!\\s*$)[^\\u0000-\\u0009\\u000b-\\u001f\\u007f]+$"
         },
         "operations": {
             "description": "Carried out in this order. An empty list withdraws a request that was not accepted: nothing is deleted or moved.",

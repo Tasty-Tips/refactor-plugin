@@ -2,6 +2,20 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
+## 0.1.2 (2026-12-24)
+
+Two kinds of acceptance criteria could never be met, so their work packages were always sent
+back:
+
+- A criterion about the commit message. The implementer's request can now carry the text of
+  the message (`commitBody`). It is part of the change the verifier judges and of its hash,
+  and is committed below the fixed subject.
+- A criterion that needs a run the project's `impacted` checks do not include, such as a
+  suite against a database. `package evidence <file>` keeps the saved output of a run the
+  orchestrator did itself, marked as such and tied to the checked change.
+
+A work package that uses neither is hashed and committed as before.
+
 ## 0.1.1 (2026-12-24)
 
 - A project whose checks run Prettier over the whole repository (`prettier --check .`) no

@@ -45,6 +45,20 @@ export const decisionsFile = (root, auditId, home) =>
 export const commitMessage = (audit, workPackage) =>
     `refactor: ${workPackage.title} (${audit.id} ${workPackage.id})`;
 
+/** The whole message: the subject, and the text the implementer's request gave, if any. */
+export const fullCommitMessage = (audit, workPackage, entry) =>
+    commitMessage(audit, workPackage) + (entry?.commitBody ? `\n\n${entry.commitBody}` : "");
+
+/**
+ * The hash a change is judged, overruled and committed by: its diff and, when there is one,
+ * the text of its commit message. Without such a text it is the hash of the diff alone.
+ *
+ * @param {string} diff
+ * @param {string} [commitBody]
+ */
+export const changeHash = (diff, commitBody) =>
+    textHash(commitBody ? `${diff}\0commit message\0${commitBody}` : diff);
+
 /**
  * @param {import("./project.mjs").AuditContext} context
  * @param {{ home?: string, record?: any }} [options] `record` is the audit's approval
@@ -209,7 +223,10 @@ export async function decide(
                 `${id} is not a work package whose change a verifier has just failed: there is nothing to overrule`,
             ]);
         }
-        if (textHash(workingDiff(root, workPackage.paths)) !== entry.failedDiffHash) {
+        if (
+            changeHash(workingDiff(root, workPackage.paths), entry.commitBody) !==
+            entry.failedDiffHash
+        ) {
             throw new Problems([
                 `${id} was changed after its verifier failed it: the revised change is verified again, there is nothing to overrule`,
             ]);

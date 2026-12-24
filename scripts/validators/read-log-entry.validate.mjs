@@ -4,7 +4,7 @@ export const validate = validate35;
 export default validate35;
 const schema139 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"read-log-entry.schema.json","title":"Read log entry","description":"One line of an audit's read log: a file a plugin agent opened, was shown by a search, or wrote. Appended by the plugin's hook, and by the CLI when it carries out an implementer's file request.","type":"object","additionalProperties":false,"required":["agent","role","event","path","at"],"properties":{"agent":{"description":"The agent's id.","type":"string","minLength":1},"role":{"description":"The agent type without the plugin prefix.","type":"string","minLength":1},"event":{"enum":["read","write"]},"path":{"description":"Repository-relative.","type":"string","minLength":1},"at":{"description":"When, as an ISO time.","type":"string","pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"},"via":{"description":"Set when the CLI made the change on the agent's request.","enum":["file-request"]}}};
 import func2 from "./runtime/ucs2length.mjs";
-const pattern105 = new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}", "u");
+const pattern106 = new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}", "u");
 
 function validate35(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="read-log-entry.schema.json" */;
@@ -171,7 +171,7 @@ errors++;
 if(data.at !== undefined){
 let data4 = data.at;
 if(typeof data4 === "string"){
-if(!pattern105.test(data4)){
+if(!pattern106.test(data4)){
 const err13 = {instancePath:instancePath+"/at",schemaPath:"#/properties/at/pattern",keyword:"pattern",params:{pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"},message:"must match pattern \""+"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"+"\""};
 if(vErrors === null){
 vErrors = [err13];

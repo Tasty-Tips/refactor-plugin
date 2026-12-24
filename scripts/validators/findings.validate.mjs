@@ -9,9 +9,9 @@ const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const pattern15 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
-const pattern63 = new RegExp("^[A-Za-z_$][A-Za-z0-9_$]*$", "u");
+const pattern64 = new RegExp("^[A-Za-z_$][A-Za-z0-9_$]*$", "u");
 const schema86 = {"type":"object","additionalProperties":false,"required":["path","note"],"properties":{"path":{"$ref":"#/$defs/repositoryPath"},"lines":{"description":"Line or line range, such as 12 or 12-30.","type":"string","pattern":"^[0-9]+(?:-[0-9]+)?$"},"symbol":{"type":"string","minLength":1},"note":{"type":"string","minLength":1}}};
-const pattern57 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
+const pattern58 = new RegExp("^[0-9]+(?:-[0-9]+)?$", "u");
 
 function validate28(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
@@ -94,7 +94,7 @@ errors++;
 if(data.lines !== undefined){
 let data1 = data.lines;
 if(typeof data1 === "string"){
-if(!pattern57.test(data1)){
+if(!pattern58.test(data1)){
 const err6 = {instancePath:instancePath+"/lines",schemaPath:"#/properties/lines/pattern",keyword:"pattern",params:{pattern: "^[0-9]+(?:-[0-9]+)?$"},message:"must match pattern \""+"^[0-9]+(?:-[0-9]+)?$"+"\""};
 if(vErrors === null){
 vErrors = [err6];
@@ -1422,7 +1422,7 @@ vErrors.push(err99);
 }
 errors++;
 }
-if(!pattern63.test(data38)){
+if(!pattern64.test(data38)){
 const err100 = {instancePath:instancePath+"/evidenceRequests/" + i6+"/symbol",schemaPath:"#/properties/evidenceRequests/items/properties/symbol/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z_$][A-Za-z0-9_$]*$"},message:"must match pattern \""+"^[A-Za-z_$][A-Za-z0-9_$]*$"+"\""};
 if(vErrors === null){
 vErrors = [err100];

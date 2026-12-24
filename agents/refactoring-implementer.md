@@ -20,6 +20,8 @@ report it.
   (read the schema): one `delete` or `move` per file, inside your paths. The orchestrator
   carries it out after you. Make your edits to a file before you ask for it to be moved;
   never empty a file, or leave a stub, in place of a deletion.
+- When a criterion asks the commit message to say something, write that text as
+  `commitBody` in the same request: facts about this change, short lines, no trailers.
 - You have no shell: the orchestrator runs the repository's checks after you and an
   independent verifier judges the diff. If a criterion needs a file outside your paths,
   stop and report it; the plan has to change, and that is the operator's call.

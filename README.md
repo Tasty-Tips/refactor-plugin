@@ -4,7 +4,7 @@ A Claude Code plugin for repository-wide refactoring audits: independent horizon
 vertical discovery with coverage tracking, cross-review of every finding, a plan the operator
 approves, verified implementation in bounded work packages, and a retrospective.
 
-**Status:** 0.1.1 (2026-12-24). Every stage of an audit runs end to end and the bookkeeping
+**Status:** 0.1.2 (2026-12-24). Every stage of an audit runs end to end and the bookkeeping
 is complete: preflight, inventory, assignments, derived coverage, a sealed state, a backlog
 across audits and generated documents. Discovery has twenty methods, each with seeded
 defects to prove it on, and can be run one method at a time (`/refactor:analyze`). Review and planning are
@@ -372,6 +372,7 @@ The same CLI, when the plugin is enabled (`bin/` is on the Bash tool's `PATH`), 
 | `digest [--select <id,id>]`           | Presents the plan (the recommended initiatives, or the ones named), its conflicts and merges, and the digest to approve; writes `plan.md`; names branches in flight that touch a work package |
 | `advance`                             | Moves to the next stage, or says what blocks it. The last one closes: backlog, then one commit                                                                                                |
 | `package start`, `check`, `settle`    | The active work package: pick it; carry out its file request and check its change; settle its verification (a pass is committed, a fail sends it back)                                        |
+| `package evidence <file>`             | Keeps the saved output of a run the orchestrator did itself (a database suite, say) as evidence for the verifier, for the change as it was checked. The CLI runs nothing                      |
 | `package drop`                        | Sets aside the work packages you dropped: the active one's change is kept as a diff and undone                                                                                                |
 | `report`                              | Runs the closing checks and writes `report.md`                                                                                                                                                |
 | `retrospective [--audit <id>]`        | Writes the generated part of a closed audit's `retrospective.md` and keeps the written one. Refused while an audit is open                                                                    |

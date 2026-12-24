@@ -14,10 +14,16 @@ import { fingerprintOf, readBacklog } from "./backlog.mjs";
 import { regressions } from "./checks.mjs";
 import { candidatePairs } from "./consolidation.mjs";
 import { reconcile } from "./coverage.mjs";
-import { droppedPackages, overruleFor, readDecisions } from "./decisions.mjs";
+import {
+    changeHash,
+    commitMessage,
+    droppedPackages,
+    overruleFor,
+    readDecisions,
+} from "./decisions.mjs";
 import { RECONNAISSANCE, evidenceFile, reconnaissanceFile } from "./evidence.mjs";
 import { changedPaths, currentBranch, diffNames, isAncestor, workingDiff } from "./git.mjs";
-import { canonicalJson, textHash } from "./hashing.mjs";
+import { canonicalJson } from "./hashing.mjs";
 import {
     DEFAULT_WAVE_SIZE,
     appliesTo,
@@ -556,6 +562,19 @@ export const failedVerificationFile = (audit, id, n) =>
     `${audit.rel}/verifications/${id}.failed-${n}.verification.json`;
 export const packageEvidence = (audit, id, kind) => `${audit.rel}/evidence/packages/${id}.${kind}`;
 
+/** The first lines of a record of runs: what it is, and the change it holds for. */
+export const runsHead = (diffHash) =>
+    `Runs the orchestrator did itself and saved; the plugin's CLI did not run them.\nFor the change with diffHash ${diffHash}\n`;
+
+/** The record of runs of a work package, when there is one for the change as it stands. */
+function recordedRuns(root, audit, id, diffHash) {
+    const file = packageEvidence(audit, id, "runs.txt");
+    return existsSync(join(root, file)) &&
+        readFileSync(join(root, file), "utf8").startsWith(runsHead(diffHash))
+        ? file
+        : null;
+}
+
 /**
  * @returns {string} The record of a work package's last failed verification, under the name
  *   it has: set aside as `failed-<n>`, or still under its first name when the run that
@@ -862,20 +881,23 @@ export async function inspect(context, { home } = {}) {
             problems.push("no work package is active");
             if (approval.problems.length === 0) steps.push({ run: "package start" });
         } else if (active && entry?.status === "implemented") {
-            if (textHash(workingDiff(root, active.paths)) !== entry.diffHash) {
+            if (changeHash(workingDiff(root, active.paths), entry.commitBody) !== entry.diffHash) {
                 problems.push(`work package ${active.id} changed after it was checked`);
                 steps.push({ run: "package check" });
             }
         } else if (active) {
             problems.push(`work package ${active.id} is not implemented and checked yet`);
             // The change a verifier or a check failed is still there until the implementer has revised it
-            const current = textHash(workingDiff(root, active.paths));
+            const request = await loadRequest(context, active, log);
+            const current = changeHash(
+                workingDiff(root, active.paths),
+                request.commitBody ?? entry?.commitBody
+            );
             const failed = entry?.failedDiffHash !== undefined && current === entry.failedDiffHash;
             const overruled =
                 failed &&
                 entry.failedBy === "verification" &&
                 overruleFor(decisions, active.id, current) !== undefined;
-            const request = await loadRequest(context, active, log);
             problems.push(...request.problems);
             const failure =
                 entry?.failedBy === "checks"
@@ -898,6 +920,7 @@ export async function inspect(context, { home } = {}) {
                         ...active.acceptanceCriteria.map((c) => `- ${c}`),
                         `The plan is ${audit.rel}/plan.json; the findings behind this work package: ${active.findingIds.join(", ")} in ${audit.rel}/discoveries/.`,
                         `You cannot delete or move a file yourself. To have files deleted or moved, write ${join(root, requestFile(audit, active.id))} in the format of ${schemaPath("file-request")}, with auditId "${audit.id}" and workPackageId "${active.id}": the orchestrator carries it out after you, inside your paths only. Edit a file before you ask for it to be moved, and never empty a file instead of asking for its deletion. A request names files git tracks or files you wrote in this work package, never a symbolic link or a file git ignores. To withdraw a request that was not accepted, write it again with an empty "operations" list.`,
+                        `The commit gets the subject "${commitMessage(audit, active)}". Only when a criterion asks the commit message to say more, put that text in "commitBody" of the same request ("operations" may be empty): facts about this change in short lines, no trailers.`,
                         ...(failed
                             ? [
                                   `Your earlier change is still in the working tree, and ${failure}.${entry?.failedBy === "checks" ? "" : " The same change is not accepted again."}`,
@@ -937,6 +960,16 @@ export async function inspect(context, { home } = {}) {
                         `Audit ${audit.id}, verification of work package ${active.id}: ${active.title}`,
                         `Repository root: ${root}`,
                         `The diff to judge: ${packageEvidence(audit, active.id, "diff")} (diffHash "${entry.diffHash}"). The checks the orchestrator ran: ${packageEvidence(audit, active.id, "checks.txt")}`,
+                        ...(existsSync(join(root, packageEvidence(audit, active.id, "commit.txt")))
+                            ? [
+                                  `The message the change is committed with: ${packageEvidence(audit, active.id, "commit.txt")}`,
+                              ]
+                            : []),
+                        ...(recordedRuns(root, audit, active.id, entry.diffHash)
+                            ? [
+                                  `Further runs the orchestrator did itself for this change (the CLI did not run them): ${packageEvidence(audit, active.id, "runs.txt")}`,
+                              ]
+                            : []),
                         `The work package may change only: ${active.paths.join(", ")}. A file it deleted or moved is in the diff as a deletion (and, moved, as a new file).`,
                         `Acceptance criteria, one entry each and in this order:`,
                         ...active.acceptanceCriteria.map((c) => `- ${c}`),

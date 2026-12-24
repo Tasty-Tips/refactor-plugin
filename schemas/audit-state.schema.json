@@ -224,6 +224,12 @@
                     "commit": {
                         "$ref": "#/$defs/commit"
                     },
+                    "commitBody": {
+                        "description": "Text below the subject of the work package's commit, from the implementer's request.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                    },
                     "fileRequests": {
                         "description": "How many of the implementer's requests to delete or move files the CLI has carried out for this work package.",
                         "type": "integer",
