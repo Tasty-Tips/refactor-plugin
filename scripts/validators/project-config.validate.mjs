@@ -2,17 +2,17 @@
 "use strict";
 export const validate = validate37;
 export default validate37;
-const schema143 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"project-config.schema.json","title":"Refactor plugin project config","description":"What the refactor plugin needs to know about the repository it audits. Lives at .claude/refactor.config.json in that repository.","type":"object","additionalProperties":false,"required":["schemaVersion","artifactRoot"],"properties":{"$schema":{"description":"Optional pointer to this schema, for editors.","type":"string"},"schemaVersion":{"description":"Version of this config format.","const":1},"artifactRoot":{"description":"Directory, relative to the repository root, where audits keep their state, findings and reports.","$ref":"#/$defs/repositoryPath"},"entryPoint":{"description":"The repository's own short page about the plugin: where to get it, how to run it, where findings live.","$ref":"#/$defs/repositoryPath"},"baseBranch":{"description":"Branch an audit starts from and compares against. Default: main. No whitespace, and no leading dash (it would read as an option to git).","type":"string","pattern":"^[^-\\s][^\\s]*$"},"conventions":{"description":"Files that state the repository's engineering conventions. Agents measure code against them; the plugin never copies them.","type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"exclude":{"description":"Paths left out of the inventory, each with the reason (generated, vendored, ...).","type":"array","items":{"type":"object","additionalProperties":false,"required":["path","reason"],"properties":{"path":{"description":"A file, a directory or a glob, relative to the repository root.","$ref":"#/$defs/repositoryPath"},"reason":{"type":"string","minLength":1}}}},"include":{"description":"Paths (a file, a directory or a glob) that stay in the inventory although a built-in exclusion would leave them out (lockfiles, vendored directories, files marked as generated).","type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"technologies":{"description":"Corrections to what the manifests say about which technology a path uses (the names of the plugin's method catalogue, as `refactor-audit methods` lists them). A method of one technology is assigned where the technology is. Later entries are applied after earlier ones.","type":"array","items":{"type":"object","additionalProperties":false,"required":["path"],"minProperties":2,"properties":{"path":{"description":"A file, a directory or a glob, relative to the repository root.","$ref":"#/$defs/repositoryPath"},"add":{"description":"Technologies the path uses although no manifest above it declares them.","$ref":"#/$defs/technologyNames"},"remove":{"description":"Technologies a manifest declares that the path does not use.","$ref":"#/$defs/technologyNames"}}}},"partition":{"description":"How large one discovery assignment may be. A scope above either limit is divided along its directories.","type":"object","additionalProperties":false,"properties":{"maxFiles":{"description":"Most files in one assignment. Default: 80.","type":"integer","minimum":1},"maxBytes":{"description":"Most bytes of files in one assignment. Default: 300000.","type":"integer","minimum":1}}},"waveSize":{"description":"How many agents of one stage are started side by side. Default: 4.","type":"integer","minimum":1,"maximum":20},"parallelPackages":{"description":"How many approved work packages are implemented side by side, each in a git worktree of its own outside the repository. Checks, verification and commits stay one at a time. Default: 1, no worktrees.","type":"integer","minimum":1,"maximum":4},"checks":{"description":"The repository's own verification commands. The plugin runs them as given and never starts or stops services.","type":"object","additionalProperties":false,"properties":{"impacted":{"description":"Checks for what a change reaches.","$ref":"#/$defs/checkList"},"full":{"description":"Checks for the whole repository.","$ref":"#/$defs/checkList"}}},"models":{"description":"Model and effort per role, passed on every agent call.","type":"object","additionalProperties":false,"properties":{"specialist":{"$ref":"#/$defs/modelChoice"},"reviewer":{"$ref":"#/$defs/modelChoice"},"architect":{"$ref":"#/$defs/modelChoice"},"implementer":{"$ref":"#/$defs/modelChoice"},"verifier":{"$ref":"#/$defs/modelChoice"},"decider":{"$ref":"#/$defs/modelChoice"}}}},"$defs":{"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},"technologyNames":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}},"checkList":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"description":"Shell command, run from the repository root.","type":"string","minLength":1},"needsServices":{"description":"True when the command needs services the operator runs (a local database, a queue). The plugin asks before running it.","type":"boolean"},"onFailure":{"description":"What a failure of this command before the audit means. record (default): the audit starts, and the command cannot count as a regression later. block: no audit starts until it passes.","enum":["record","block"]}}}},"modelChoice":{"type":"object","additionalProperties":false,"required":["model"],"properties":{"model":{"description":"A model alias or id that Claude Code accepts.","type":"string","minLength":1},"effort":{"enum":["low","medium","high","xhigh","max"]}}}}};
-const schema144 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
-const schema150 = {"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}};
-const schema152 = {"type":"array","items":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"description":"Shell command, run from the repository root.","type":"string","minLength":1},"needsServices":{"description":"True when the command needs services the operator runs (a local database, a queue). The plugin asks before running it.","type":"boolean"},"onFailure":{"description":"What a failure of this command before the audit means. record (default): the audit starts, and the command cannot count as a regression later. block: no audit starts until it passes.","enum":["record","block"]}}}};
-const schema154 = {"type":"object","additionalProperties":false,"required":["model"],"properties":{"model":{"description":"A model alias or id that Claude Code accepts.","type":"string","minLength":1},"effort":{"enum":["low","medium","high","xhigh","max"]}}};
+const schema144 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"project-config.schema.json","title":"Refactor plugin project config","description":"What the refactor plugin needs to know about the repository it audits. Lives at .claude/refactor.config.json in that repository.","type":"object","additionalProperties":false,"required":["schemaVersion","artifactRoot"],"properties":{"$schema":{"description":"Optional pointer to this schema, for editors.","type":"string"},"schemaVersion":{"description":"Version of this config format.","const":1},"artifactRoot":{"description":"Directory, relative to the repository root, where audits keep their state, findings and reports.","$ref":"#/$defs/repositoryPath"},"entryPoint":{"description":"The repository's own short page about the plugin: where to get it, how to run it, where findings live.","$ref":"#/$defs/repositoryPath"},"baseBranch":{"description":"Branch an audit starts from and compares against. Default: main. No whitespace, and no leading dash (it would read as an option to git).","type":"string","pattern":"^[^-\\s][^\\s]*$"},"conventions":{"description":"Files that state the repository's engineering conventions. Agents measure code against them; the plugin never copies them.","type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"exclude":{"description":"Paths left out of the inventory, each with the reason (generated, vendored, ...).","type":"array","items":{"type":"object","additionalProperties":false,"required":["path","reason"],"properties":{"path":{"description":"A file, a directory or a glob, relative to the repository root.","$ref":"#/$defs/repositoryPath"},"reason":{"type":"string","minLength":1}}}},"include":{"description":"Paths (a file, a directory or a glob) that stay in the inventory although a built-in exclusion would leave them out (lockfiles, vendored directories, files marked as generated).","type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"technologies":{"description":"Corrections to what the manifests say about which technology a path uses (the names of the plugin's method catalogue, as `refactor-audit methods` lists them). A method of one technology is assigned where the technology is. Later entries are applied after earlier ones.","type":"array","items":{"type":"object","additionalProperties":false,"required":["path"],"minProperties":2,"properties":{"path":{"description":"A file, a directory or a glob, relative to the repository root.","$ref":"#/$defs/repositoryPath"},"add":{"description":"Technologies the path uses although no manifest above it declares them.","$ref":"#/$defs/technologyNames"},"remove":{"description":"Technologies a manifest declares that the path does not use.","$ref":"#/$defs/technologyNames"}}}},"partition":{"description":"How large one discovery assignment may be. A scope above either limit is divided along its directories.","type":"object","additionalProperties":false,"properties":{"maxFiles":{"description":"Most files in one assignment. Default: 80.","type":"integer","minimum":1},"maxBytes":{"description":"Most bytes of files in one assignment. Default: 300000.","type":"integer","minimum":1}}},"waveSize":{"description":"How many agents of one stage are started side by side. Default: 4.","type":"integer","minimum":1,"maximum":20},"parallelPackages":{"description":"How many approved work packages are implemented side by side, each in a git worktree of its own outside the repository. Checks, verification and commits stay one at a time. Default: 1, no worktrees.","type":"integer","minimum":1,"maximum":4},"checks":{"description":"The repository's own verification commands. The plugin runs them as given and never starts or stops services.","type":"object","additionalProperties":false,"properties":{"impacted":{"description":"Checks for what a change reaches.","$ref":"#/$defs/checkList"},"full":{"description":"Checks for the whole repository.","$ref":"#/$defs/checkList"}}},"models":{"description":"Model and effort per role, passed on every agent call.","type":"object","additionalProperties":false,"properties":{"specialist":{"$ref":"#/$defs/modelChoice"},"reviewer":{"$ref":"#/$defs/modelChoice"},"architect":{"$ref":"#/$defs/modelChoice"},"implementer":{"$ref":"#/$defs/modelChoice"},"verifier":{"$ref":"#/$defs/modelChoice"},"decider":{"$ref":"#/$defs/modelChoice"}}}},"$defs":{"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"},"technologyNames":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}},"checkList":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"description":"Shell command, run from the repository root.","type":"string","minLength":1},"needsServices":{"description":"True when the command needs services the operator runs (a local database, a queue). The plugin asks before running it.","type":"boolean"},"onFailure":{"description":"What a failure of this command before the audit means. record (default): the audit starts, and the command cannot count as a regression later. block: no audit starts until it passes.","enum":["record","block"]}}}},"modelChoice":{"type":"object","additionalProperties":false,"required":["model"],"properties":{"model":{"description":"A model alias or id that Claude Code accepts.","type":"string","minLength":1},"effort":{"enum":["low","medium","high","xhigh","max"]}}}}};
+const schema145 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+const schema151 = {"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,63}$"}};
+const schema153 = {"type":"array","items":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"description":"Shell command, run from the repository root.","type":"string","minLength":1},"needsServices":{"description":"True when the command needs services the operator runs (a local database, a queue). The plugin asks before running it.","type":"boolean"},"onFailure":{"description":"What a failure of this command before the audit means. record (default): the audit starts, and the command cannot count as a regression later. block: no audit starts until it passes.","enum":["record","block"]}}}};
+const schema155 = {"type":"object","additionalProperties":false,"required":["model"],"properties":{"model":{"description":"A model alias or id that Claude Code accepts.","type":"string","minLength":1},"effort":{"enum":["low","medium","high","xhigh","max"]}}};
 const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
-const pattern118 = new RegExp("^[^-\\s][^\\s]*$", "u");
-const pattern123 = new RegExp("^[a-z0-9][a-z0-9-]{0,63}$", "u");
+const pattern119 = new RegExp("^[^-\\s][^\\s]*$", "u");
+const pattern124 = new RegExp("^[a-z0-9][a-z0-9-]{0,63}$", "u");
 
 function validate37(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="project-config.schema.json" */;
@@ -47,7 +47,7 @@ vErrors.push(err1);
 errors++;
 }
 for(const key0 in data){
-if(!(func1.call(schema143.properties, key0))){
+if(!(func1.call(schema144.properties, key0))){
 const err2 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err2];
@@ -155,7 +155,7 @@ errors++;
 if(data.baseBranch !== undefined){
 let data4 = data.baseBranch;
 if(typeof data4 === "string"){
-if(!pattern118.test(data4)){
+if(!pattern119.test(data4)){
 const err11 = {instancePath:instancePath+"/baseBranch",schemaPath:"#/properties/baseBranch/pattern",keyword:"pattern",params:{pattern: "^[^-\\s][^\\s]*$"},message:"must match pattern \""+"^[^-\\s][^\\s]*$"+"\""};
 if(vErrors === null){
 vErrors = [err11];
@@ -533,7 +533,7 @@ const len4 = data16.length;
 for(let i6=0; i6<len4; i6++){
 let data17 = data16[i6];
 if(typeof data17 === "string"){
-if(!pattern123.test(data17)){
+if(!pattern124.test(data17)){
 const err40 = {instancePath:instancePath+"/technologies/" + i5+"/add/" + i6,schemaPath:"#/$defs/technologyNames/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,63}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,63}$"+"\""};
 if(vErrors === null){
 vErrors = [err40];
@@ -608,7 +608,7 @@ const len5 = data18.length;
 for(let i8=0; i8<len5; i8++){
 let data19 = data18[i8];
 if(typeof data19 === "string"){
-if(!pattern123.test(data19)){
+if(!pattern124.test(data19)){
 const err45 = {instancePath:instancePath+"/technologies/" + i5+"/remove/" + i8,schemaPath:"#/$defs/technologyNames/items/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,63}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,63}$"+"\""};
 if(vErrors === null){
 vErrors = [err45];
@@ -921,7 +921,7 @@ errors++;
 if(data27.onFailure !== undefined){
 let data30 = data27.onFailure;
 if(!((data30 === "record") || (data30 === "block"))){
-const err69 = {instancePath:instancePath+"/checks/impacted/" + i10+"/onFailure",schemaPath:"#/$defs/checkList/items/properties/onFailure/enum",keyword:"enum",params:{allowedValues: schema152.items.properties.onFailure.enum},message:"must be equal to one of the allowed values"};
+const err69 = {instancePath:instancePath+"/checks/impacted/" + i10+"/onFailure",schemaPath:"#/$defs/checkList/items/properties/onFailure/enum",keyword:"enum",params:{allowedValues: schema153.items.properties.onFailure.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err69];
 }
@@ -1024,7 +1024,7 @@ errors++;
 if(data32.onFailure !== undefined){
 let data35 = data32.onFailure;
 if(!((data35 === "record") || (data35 === "block"))){
-const err77 = {instancePath:instancePath+"/checks/full/" + i11+"/onFailure",schemaPath:"#/$defs/checkList/items/properties/onFailure/enum",keyword:"enum",params:{allowedValues: schema152.items.properties.onFailure.enum},message:"must be equal to one of the allowed values"};
+const err77 = {instancePath:instancePath+"/checks/full/" + i11+"/onFailure",schemaPath:"#/$defs/checkList/items/properties/onFailure/enum",keyword:"enum",params:{allowedValues: schema153.items.properties.onFailure.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err77];
 }
@@ -1138,7 +1138,7 @@ errors++;
 if(data37.effort !== undefined){
 let data39 = data37.effort;
 if(!(((((data39 === "low") || (data39 === "medium")) || (data39 === "high")) || (data39 === "xhigh")) || (data39 === "max"))){
-const err86 = {instancePath:instancePath+"/models/specialist/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema154.properties.effort.enum},message:"must be equal to one of the allowed values"};
+const err86 = {instancePath:instancePath+"/models/specialist/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema155.properties.effort.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err86];
 }
@@ -1213,7 +1213,7 @@ errors++;
 if(data40.effort !== undefined){
 let data42 = data40.effort;
 if(!(((((data42 === "low") || (data42 === "medium")) || (data42 === "high")) || (data42 === "xhigh")) || (data42 === "max"))){
-const err92 = {instancePath:instancePath+"/models/reviewer/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema154.properties.effort.enum},message:"must be equal to one of the allowed values"};
+const err92 = {instancePath:instancePath+"/models/reviewer/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema155.properties.effort.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err92];
 }
@@ -1288,7 +1288,7 @@ errors++;
 if(data43.effort !== undefined){
 let data45 = data43.effort;
 if(!(((((data45 === "low") || (data45 === "medium")) || (data45 === "high")) || (data45 === "xhigh")) || (data45 === "max"))){
-const err98 = {instancePath:instancePath+"/models/architect/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema154.properties.effort.enum},message:"must be equal to one of the allowed values"};
+const err98 = {instancePath:instancePath+"/models/architect/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema155.properties.effort.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err98];
 }
@@ -1363,7 +1363,7 @@ errors++;
 if(data46.effort !== undefined){
 let data48 = data46.effort;
 if(!(((((data48 === "low") || (data48 === "medium")) || (data48 === "high")) || (data48 === "xhigh")) || (data48 === "max"))){
-const err104 = {instancePath:instancePath+"/models/implementer/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema154.properties.effort.enum},message:"must be equal to one of the allowed values"};
+const err104 = {instancePath:instancePath+"/models/implementer/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema155.properties.effort.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err104];
 }
@@ -1438,7 +1438,7 @@ errors++;
 if(data49.effort !== undefined){
 let data51 = data49.effort;
 if(!(((((data51 === "low") || (data51 === "medium")) || (data51 === "high")) || (data51 === "xhigh")) || (data51 === "max"))){
-const err110 = {instancePath:instancePath+"/models/verifier/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema154.properties.effort.enum},message:"must be equal to one of the allowed values"};
+const err110 = {instancePath:instancePath+"/models/verifier/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema155.properties.effort.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err110];
 }
@@ -1513,7 +1513,7 @@ errors++;
 if(data52.effort !== undefined){
 let data54 = data52.effort;
 if(!(((((data54 === "low") || (data54 === "medium")) || (data54 === "high")) || (data54 === "xhigh")) || (data54 === "max"))){
-const err116 = {instancePath:instancePath+"/models/decider/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema154.properties.effort.enum},message:"must be equal to one of the allowed values"};
+const err116 = {instancePath:instancePath+"/models/decider/effort",schemaPath:"#/$defs/modelChoice/properties/effort/enum",keyword:"enum",params:{allowedValues: schema155.properties.effort.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err116];
 }

@@ -2,15 +2,17 @@
 "use strict";
 export const validate = validate23;
 export default validate23;
-const schema64 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"backlog.schema.json","title":"Backlog","description":"Every finding of every audit of this repository, one item per fingerprint, with the state each audit left it in. Written by the plugin's CLI; lives beside the audits and outlasts them.","type":"object","additionalProperties":false,"required":["schemaVersion","items"],"properties":{"schemaVersion":{"const":1},"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","fingerprint","type","method","title","paths","symbols","status","sources"],"properties":{"id":{"$ref":"#/$defs/id"},"fingerprint":{"description":"Hash of the finding's type, method, evidence paths and symbols. Approximate: two wordings of one finding share it only when they point at the same code.","type":"string","pattern":"^[0-9a-f]{64}$"},"type":{"enum":["refactoring","report-only"]},"method":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"paths":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"symbols":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},"status":{"description":"The state the latest audit that saw the item left it in.","enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"sources":{"description":"Every finding that is this item, oldest audit first.","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["auditId","findingId","status"],"properties":{"auditId":{"$ref":"#/$defs/id"},"findingId":{"$ref":"#/$defs/id"},"status":{"enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"mergedFrom":{"description":"Set when the finding was merged into another one, in review or in the plan's consolidation: the item is that other finding's.","type":"boolean"}}}}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
+const schema64 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"backlog.schema.json","title":"Backlog","description":"Every finding of every audit of this repository, one item per fingerprint, with the state each audit left it in. Written by the plugin's CLI; lives beside the audits and outlasts them.","type":"object","additionalProperties":false,"required":["schemaVersion","items"],"properties":{"schemaVersion":{"const":1},"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","fingerprint","type","method","title","paths","symbols","status","sources"],"properties":{"id":{"$ref":"#/$defs/id"},"fingerprint":{"description":"Hash of the finding's type, method, evidence paths and symbols. Approximate: two wordings of one finding share it only when they point at the same code.","type":"string","pattern":"^[0-9a-f]{64}$"},"type":{"enum":["refactoring","report-only"]},"method":{"$ref":"#/$defs/id"},"title":{"type":"string","minLength":1},"paths":{"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/repositoryPath"}},"symbols":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},"status":{"description":"The state the latest audit that saw the item left it in; resolved when it was fixed outside an audit since.","enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","resolved","obsolete"]},"sources":{"description":"Every finding that is this item, oldest audit first.","type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["auditId","findingId","status"],"properties":{"auditId":{"$ref":"#/$defs/id"},"findingId":{"$ref":"#/$defs/id"},"status":{"enum":["discovered","validated","rejected","deferred","approved","in-progress","verified","obsolete"]},"mergedFrom":{"description":"Set when the finding was merged into another one, in review or in the plan's consolidation: the item is that other finding's.","type":"boolean"},"resolvedIn":{"description":"Set on the last source when the item was fixed outside an audit: the commit that fixed it. A source after it means that a later audit found it again.","$ref":"#/$defs/commit"}}}}}}}},"$defs":{"id":{"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80},"commit":{"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},"repositoryPath":{"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"}}};
 const schema65 = {"description":"An identifier: letters, digits, dot, dash, underscore; starts with a letter or digit.","type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]*$","maxLength":80};
 const schema67 = {"description":"A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.","type":"string","minLength":1,"pattern":"^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$"};
+const schema70 = {"description":"A full git commit id.","type":"string","pattern":"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"};
 const func1 = Object.prototype.hasOwnProperty;
 import func2 from "./runtime/ucs2length.mjs";
 import func0 from "./runtime/equal.mjs";
 const pattern4 = new RegExp("^[A-Za-z0-9][A-Za-z0-9._-]*$", "u");
 const pattern6 = new RegExp("^[0-9a-f]{64}$", "u");
 const pattern16 = new RegExp("^(?![/~])(?![A-Za-z]:)(?![\\s\\S]*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000-\\u001f]+$", "u");
+const pattern9 = new RegExp("^[0-9a-f]{40}(?:[0-9a-f]{24})?$", "u");
 
 function validate23(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="backlog.schema.json" */;
@@ -448,7 +450,7 @@ errors++;
 }
 if(data2.status !== undefined){
 let data12 = data2.status;
-if(!((((((((data12 === "discovered") || (data12 === "validated")) || (data12 === "rejected")) || (data12 === "deferred")) || (data12 === "approved")) || (data12 === "in-progress")) || (data12 === "verified")) || (data12 === "obsolete"))){
+if(!(((((((((data12 === "discovered") || (data12 === "validated")) || (data12 === "rejected")) || (data12 === "deferred")) || (data12 === "approved")) || (data12 === "in-progress")) || (data12 === "verified")) || (data12 === "resolved")) || (data12 === "obsolete"))){
 const err34 = {instancePath:instancePath+"/items/" + i0+"/status",schemaPath:"#/properties/items/items/properties/status/enum",keyword:"enum",params:{allowedValues: schema64.properties.items.items.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err34];
@@ -507,7 +509,7 @@ vErrors.push(err38);
 errors++;
 }
 for(const key2 in data14){
-if(!((((key2 === "auditId") || (key2 === "findingId")) || (key2 === "status")) || (key2 === "mergedFrom"))){
+if(!(((((key2 === "auditId") || (key2 === "findingId")) || (key2 === "status")) || (key2 === "mergedFrom")) || (key2 === "resolvedIn"))){
 const err39 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5,schemaPath:"#/properties/items/items/properties/sources/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err39];
@@ -613,9 +615,11 @@ vErrors.push(err47);
 errors++;
 }
 }
-}
-else {
-const err48 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5,schemaPath:"#/properties/items/items/properties/sources/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data14.resolvedIn !== undefined){
+let data19 = data14.resolvedIn;
+if(typeof data19 === "string"){
+if(!pattern9.test(data19)){
+const err48 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5+"/resolvedIn",schemaPath:"#/$defs/commit/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"},message:"must match pattern \""+"^[0-9a-f]{40}(?:[0-9a-f]{24})?$"+"\""};
 if(vErrors === null){
 vErrors = [err48];
 }
@@ -625,9 +629,8 @@ vErrors.push(err48);
 errors++;
 }
 }
-}
 else {
-const err49 = {instancePath:instancePath+"/items/" + i0+"/sources",schemaPath:"#/properties/items/items/properties/sources/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err49 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5+"/resolvedIn",schemaPath:"#/$defs/commit/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err49];
 }
@@ -639,7 +642,7 @@ errors++;
 }
 }
 else {
-const err50 = {instancePath:instancePath+"/items/" + i0,schemaPath:"#/properties/items/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err50 = {instancePath:instancePath+"/items/" + i0+"/sources/" + i5,schemaPath:"#/properties/items/items/properties/sources/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err50];
 }
@@ -651,7 +654,7 @@ errors++;
 }
 }
 else {
-const err51 = {instancePath:instancePath+"/items",schemaPath:"#/properties/items/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err51 = {instancePath:instancePath+"/items/" + i0+"/sources",schemaPath:"#/properties/items/items/properties/sources/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err51];
 }
@@ -663,12 +666,36 @@ errors++;
 }
 }
 else {
-const err52 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err52 = {instancePath:instancePath+"/items/" + i0,schemaPath:"#/properties/items/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err52];
 }
 else {
 vErrors.push(err52);
+}
+errors++;
+}
+}
+}
+else {
+const err53 = {instancePath:instancePath+"/items",schemaPath:"#/properties/items/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err53];
+}
+else {
+vErrors.push(err53);
+}
+errors++;
+}
+}
+}
+else {
+const err54 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err54];
+}
+else {
+vErrors.push(err54);
 }
 errors++;
 }

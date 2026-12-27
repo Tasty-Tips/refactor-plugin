@@ -61,7 +61,7 @@
                         }
                     },
                     "status": {
-                        "description": "The state the latest audit that saw the item left it in.",
+                        "description": "The state the latest audit that saw the item left it in; resolved when it was fixed outside an audit since.",
                         "enum": [
                             "discovered",
                             "validated",
@@ -70,6 +70,7 @@
                             "approved",
                             "in-progress",
                             "verified",
+                            "resolved",
                             "obsolete"
                         ]
                     },
@@ -103,6 +104,10 @@
                                 "mergedFrom": {
                                     "description": "Set when the finding was merged into another one, in review or in the plan's consolidation: the item is that other finding's.",
                                     "type": "boolean"
+                                },
+                                "resolvedIn": {
+                                    "description": "Set on the last source when the item was fixed outside an audit: the commit that fixed it. A source after it means that a later audit found it again.",
+                                    "$ref": "#/$defs/commit"
                                 }
                             }
                         }
@@ -117,6 +122,11 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
             "maxLength": 80
+        },
+        "commit": {
+            "description": "A full git commit id.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
         },
         "repositoryPath": {
             "description": "A path relative to the repository root: forward slashes, no leading slash, tilde or drive letter, no '..' segment, no control characters.",

@@ -26,7 +26,7 @@ none is installed by the plugin.
 | `scripts/lib/evidence.mjs`                               | git (`log`, `grep`), started without a shell                                        |
 | `evals/lib/score.mjs` (maintainers)                      | `evals/fixtures/mini-monorepo.seeds.json`                                           |
 | `scripts/lib/consolidation.mjs`                          | the findings' evidence (`path`, `symbol`); `schemas/plan.schema.json`               |
-| the architect's brief (`stages.mjs`)                     | `<artifactRoot>/backlog.json`, read for ids and states only                         |
+| the architect's brief (`stages.mjs`)                     | `<artifactRoot>/backlog.json`, read for ids, states and commits only                |
 | `/refactor:retrospective`, `/refactor:improve-practices` | `scripts/lib/retrospective.mjs`; the Edit tool of the session, for the written part |
 | `scripts/lib/retrospective.mjs`                          | closed audits' folders and the backlog; no git, no agent                            |
 | `/refactor:approve`                                      | the `approval` hook (`UserPromptSubmit`); the skill itself only reports             |

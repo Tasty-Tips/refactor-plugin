@@ -231,12 +231,13 @@ async function sessionGuard(input, env, target) {
         rel = relativeInside(root, target, fold);
         if (rel === null) return null;
         // The backlog is what the next audit's planning is told of earlier decisions: the
-        // CLI folds each audit into it at the close, and nothing else writes it
+        // CLI folds each audit into it at the close and records what was fixed outside one
+        // (backlog resolve), and nothing else writes it
         const backlog = backlogPath(loaded.config);
         const same = (path) => (fold ? samePath(path, rel) : path === rel);
         if (same(backlog) || same(backlog.replace(/\.json$/, ".md"))) {
             return deny(
-                "REFACTOR-PROTECTED: the backlog is written by the plugin's CLI when an audit closes, not by a session"
+                "REFACTOR-PROTECTED: the backlog is written by the plugin's CLI (when an audit closes, or with its command backlog resolve), not with a session's tools"
             );
         }
         // Outside what the config names now: what it named before it was edited is still

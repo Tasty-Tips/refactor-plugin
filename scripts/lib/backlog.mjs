@@ -8,6 +8,9 @@
  * into another of its assignment, or the plan's consolidation merged into one of another
  * assignment, is that other finding's item, with both as its sources.
  * Folding an audit in is repeatable: an audit's own entries are replaced, never doubled.
+ * A finding fixed outside an audit is recorded on the last source of its item, with the
+ * commit: folding derives an item's status from its sources, and a later audit that finds it
+ * again adds a source after it, which opens the item again.
  */
 
 import { existsSync } from "node:fs";
@@ -16,10 +19,10 @@ import { join } from "node:path";
 import { mergedInto } from "./consolidation.mjs";
 import { canonicalJson, textHash } from "./hashing.mjs";
 import { cell } from "./markdown.mjs";
-import { artifactRoot, readArtifact, writeArtifact, writeText } from "./project.mjs";
+import { Problems, artifactRoot, readArtifact, writeArtifact, writeText } from "./project.mjs";
 
 /** Statuses a new, unreviewed finding replaces. */
-const UNDECIDED = ["discovered", "verified", "obsolete"];
+const UNDECIDED = ["discovered", "verified", "resolved", "obsolete"];
 /** The states in which an item still waits for something. */
 export const OPEN_STATUSES = ["discovered", "validated", "deferred", "approved", "in-progress"];
 
@@ -98,6 +101,9 @@ function statusOf(finding, { reviewed, plan, record, state }) {
 const later = (known, status) =>
     status === "discovered" && !UNDECIDED.includes(known) ? known : status;
 
+/** What a source left its item as: what its audit did, or fixed since, outside an audit. */
+const leftAs = ({ status, resolvedIn }) => (resolvedIn ? "resolved" : status);
+
 /** True when a review once accepted the item, whatever became of it since. */
 export const isConfirmed = (item) =>
     item.status !== "rejected" &&
@@ -163,7 +169,7 @@ export function foldAudit(backlog, audit) {
     for (const [fingerprint, item] of items) {
         if (touched.has(fingerprint)) continue;
         // What an earlier audit left open is obsolete once none of its files exists any more
-        const last = item.sources.map((source) => source.status).reduce(later);
+        const last = item.sources.map(leftAs).reduce(later);
         item.status =
             OPEN_STATUSES.includes(last) &&
             item.paths.length > 0 &&
@@ -178,6 +184,58 @@ export function foldAudit(backlog, audit) {
 }
 
 /**
+ * Records that open items were fixed in a commit outside an audit.
+ *
+ * @param {any} backlog
+ * @param {string[]} ids
+ * @param {string} commit The full commit id.
+ * @returns {any} The new backlog.
+ * @throws {Problems} When an id is unknown or its item is not open; then none is recorded.
+ */
+export function resolveItems(backlog, ids, commit) {
+    const wanted = new Set(ids);
+    const known = new Map(backlog.items.map((item) => [item.id, item]));
+    const problems = [...wanted].flatMap((id) => {
+        const item = known.get(id);
+        if (!item) return [`"${id}" is no item of the backlog`];
+        return OPEN_STATUSES.includes(item.status) ? [] : [`${id} is ${item.status}, not open`];
+    });
+    if (problems.length > 0) throw new Problems(problems);
+    return {
+        ...backlog,
+        items: backlog.items.map((item) =>
+            wanted.has(item.id)
+                ? {
+                      ...item,
+                      status: "resolved",
+                      sources: item.sources.with(-1, {
+                          ...item.sources.at(-1),
+                          resolvedIn: commit,
+                      }),
+                  }
+                : item
+        ),
+    };
+}
+
+/**
+ * The backlog's JSON with one line per item: it is committed at every close, and a change to
+ * one item is then one changed line in git.
+ *
+ * @param {any} backlog
+ * @returns {string}
+ */
+export function backlogJson({ schemaVersion, items }) {
+    const lines = items.map((item) => `        ${JSON.stringify(item)}`).join(",\n");
+    return [
+        "{",
+        `    "schemaVersion": ${JSON.stringify(schemaVersion)},`,
+        ...(items.length === 0 ? ['    "items": []'] : ['    "items": [', lines, "    ]"]),
+        "}",
+    ].join("\n");
+}
+
+/**
  * @param {any} backlog
  * @returns {string} The backlog as Markdown.
  */
@@ -187,7 +245,7 @@ export function backlogMarkdown(backlog) {
     return [
         "# Refactoring backlog",
         "",
-        "Generated from `backlog.json`. Do not edit: the audits write it.",
+        "Generated from `backlog.json`. Do not edit: the plugin writes it.",
         "",
         `${backlog.items.length} items: ${
             Object.entries(counts)
@@ -212,7 +270,10 @@ export function backlogMarkdown(backlog) {
                           cell(item.paths.join(", ")),
                           cell(
                               item.sources
-                                  .map((source) => `${source.auditId} ${source.findingId}`)
+                                  .map(
+                                      ({ auditId, findingId, resolvedIn }) =>
+                                          `${auditId} ${findingId}${resolvedIn ? ` (fixed in ${resolvedIn.slice(0, 10)})` : ""}`
+                                  )
                                   .join(", ")
                           ),
                           "",
@@ -234,7 +295,7 @@ export function backlogMarkdown(backlog) {
  */
 export async function writeBacklog({ root, config }, backlog) {
     const rel = backlogPath(config);
-    await writeArtifact(join(root, rel), "backlog", backlog);
+    await writeArtifact(join(root, rel), "backlog", backlog, backlogJson);
     writeText(join(root, rel.replace(/\.json$/, ".md")), backlogMarkdown(backlog));
     return rel;
 }
