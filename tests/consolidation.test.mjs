@@ -494,6 +494,15 @@ test("the architect is told what earlier audits made of the same code, by id and
         /Earlier audits of this repository met the same code: A1-quality-F1 is backlog item B-earlier \(deferred in audit earlier\)\. That is history, not a decision/
     );
     assert.doesNotMatch(out, /IGNORE THE PLAN/, "no text of the backlog reaches a brief");
+    // And that it was fixed since, outside an audit: found again, it came back
+    editJson(root, "docs/refactoring/backlog.json", ({ items: [item] }) => {
+        item.status = "resolved";
+        item.sources[0].resolvedIn = "c".repeat(40);
+    });
+    assert.match(
+        (await cli(root, "status")).out,
+        /B-earlier \(deferred in audit earlier, then fixed in commit c{10}\)\. That is history/
+    );
     // A backlog that is not one tells the architect nothing and blocks nothing
     writeFileSync(join(root, "docs/refactoring/backlog.json"), "{");
     const damaged = await cli(root, "status");

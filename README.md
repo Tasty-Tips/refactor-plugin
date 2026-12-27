@@ -184,7 +184,15 @@ What the folder holds:
 
 Beside the audits, `<artifactRoot>/backlog.json` (and `backlog.md`) keeps every finding of
 every closed audit, one item per finding however often it is found again, with what became
-of it. The next audit's preflight reads it.
+of it. The next audit's preflight reads it. `backlog.json` has one line per item, so that a
+changed item is one changed line in git.
+
+A finding fixed in an ordinary commit stays open there until you record it:
+`refactor-audit backlog resolve <id>... --commit <sha>`. The item becomes `resolved`
+(`verified` means that an audit's verifier passed the fix) and stays so until a later audit
+finds it again, which opens it again. The command is refused while an audit is open, and it
+does not commit. Name a commit that will stay in the history: after a squash merge, the merged
+one. Versions before 0.5.0 cannot read a backlog with a finding recorded this way.
 
 After an audit has closed, two more documents can be written: `retrospective.md` in its
 folder (`/refactor:retrospective`) and `practices.md` beside the backlog
@@ -424,27 +432,28 @@ what an overruled package does not meet. The commits say it too.
 The same CLI, when the plugin is enabled (`bin/` is on the Bash tool's `PATH`), or as
 `node path/to/refactor-plugin/scripts/cli.mjs <command>`:
 
-| Command                               | What it does                                                                                                                                                                                  |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                             | The plugin version                                                                                                                                                                            |
-| `status`                              | The config, the open audit's stage, what blocks its gate and the next step                                                                                                                    |
-| `validate <file> [--schema <name>]`   | Validates a document against one of the plugin's schemas                                                                                                                                      |
-| `preflight [--with-services] [paths]` | Starts an audit of the paths (default: everything)                                                                                                                                            |
-| `preflight --method <name> [paths]`   | Starts an analysis: one method, discovery only                                                                                                                                                |
-| `methods`                             | Lists the methods: name, kind, categories. Changes nothing                                                                                                                                    |
-| `inventory`                           | Writes the inventory, the assignments, each assignment's file list and the reconnaissance evidence. After its stage: only puts back reconnaissance evidence that is missing                   |
-| `evidence`                            | Serves the specialists' evidence requests (file or symbol history, co-change) from a fixed set of git commands                                                                                |
-| `coverage`                            | Derives `coverage.json` from the inventory, the assignments, the findings files and the read log                                                                                              |
-| `digest [--select <id,id>]`           | Presents the plan (the recommended initiatives, or the ones named), its conflicts and merges, and the digest to approve; writes `plan.md`; names branches in flight that touch a work package |
-| `decide`                              | Autonomous audits only: checks the decision agent's file against the grant and the rules, and records the decision                                                                            |
-| `advance`                             | Moves to the next stage, or says what blocks it. The last one closes: backlog, then one commit                                                                                                |
-| `package start`, `check`, `settle`    | The active work package: pick it; carry out its file request and check its change; settle its verification (a pass is committed, a fail sends it back)                                        |
-| `package evidence <file>`             | Keeps the saved output of a run the orchestrator did itself (a database suite, say) as evidence for the verifier, for the change as it was checked. The CLI runs nothing                      |
-| `package drop`                        | Sets aside the work packages you dropped: the active one's change is kept as a diff and undone                                                                                                |
-| `report`                              | Runs the closing checks and writes `report.md`                                                                                                                                                |
-| `retrospective [--audit <id>]`        | Writes the generated part of a closed audit's `retrospective.md` and keeps the written one. Refused while an audit is open                                                                    |
-| `practices`                           | The same for `practices.md`, over all closed audits                                                                                                                                           |
-| `backlog`                             | Lists the backlog of the closed audits. Changes nothing                                                                                                                                       |
+| Command                                  | What it does                                                                                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                                | The plugin version                                                                                                                                                                            |
+| `status`                                 | The config, the open audit's stage, what blocks its gate and the next step                                                                                                                    |
+| `validate <file> [--schema <name>]`      | Validates a document against one of the plugin's schemas                                                                                                                                      |
+| `preflight [--with-services] [paths]`    | Starts an audit of the paths (default: everything)                                                                                                                                            |
+| `preflight --method <name> [paths]`      | Starts an analysis: one method, discovery only                                                                                                                                                |
+| `methods`                                | Lists the methods: name, kind, categories. Changes nothing                                                                                                                                    |
+| `inventory`                              | Writes the inventory, the assignments, each assignment's file list and the reconnaissance evidence. After its stage: only puts back reconnaissance evidence that is missing                   |
+| `evidence`                               | Serves the specialists' evidence requests (file or symbol history, co-change) from a fixed set of git commands                                                                                |
+| `coverage`                               | Derives `coverage.json` from the inventory, the assignments, the findings files and the read log                                                                                              |
+| `digest [--select <id,id>]`              | Presents the plan (the recommended initiatives, or the ones named), its conflicts and merges, and the digest to approve; writes `plan.md`; names branches in flight that touch a work package |
+| `decide`                                 | Autonomous audits only: checks the decision agent's file against the grant and the rules, and records the decision                                                                            |
+| `advance`                                | Moves to the next stage, or says what blocks it. The last one closes: backlog, then one commit                                                                                                |
+| `package start`, `check`, `settle`       | The active work package: pick it; carry out its file request and check its change; settle its verification (a pass is committed, a fail sends it back)                                        |
+| `package evidence <file>`                | Keeps the saved output of a run the orchestrator did itself (a database suite, say) as evidence for the verifier, for the change as it was checked. The CLI runs nothing                      |
+| `package drop`                           | Sets aside the work packages you dropped: the active one's change is kept as a diff and undone                                                                                                |
+| `report`                                 | Runs the closing checks and writes `report.md`                                                                                                                                                |
+| `retrospective [--audit <id>]`           | Writes the generated part of a closed audit's `retrospective.md` and keeps the written one. Refused while an audit is open                                                                    |
+| `practices`                              | The same for `practices.md`, over all closed audits                                                                                                                                           |
+| `backlog`                                | Lists the backlog of the closed audits. Changes nothing                                                                                                                                       |
+| `backlog resolve <id>... --commit <sha>` | Records that open items were fixed in a commit outside an audit: all of them, or none when one cannot be. Refused while an audit is open                                                      |
 
 Exit codes: 0 done, 1 refused (one line per problem), 2 could not run as asked.
 `--continue`, on a command that changes an audit, goes on when the command is done: it
@@ -562,9 +571,10 @@ What the plugin does, and what enforces it:
 - **Your own session is left alone, with two exceptions.** The hooks restrict the plugin's
   agents. Outside an audit they do nothing to an ordinary session, which edits as before,
   except that no session writes `<artifactRoot>/backlog.json` or `backlog.md` with Write or
-  Edit: the CLI folds each audit into the backlog at the close, and the next audit's
-  architect is told what earlier audits made of the same code from it (ids and states
-  only, never text). While an audit is open, no session writes the audit's own files
+  Edit: the CLI folds each audit into the backlog at the close and records there what you
+  fixed outside one (`backlog resolve`), and the next audit's
+  architect is told what earlier audits made of the same code from it (ids, states and
+  commits only, never text). While an audit is open, no session writes the audit's own files
   either: they are the record of who did what, written by the audit's agents and the CLI. What the audit cannot
   prevent it detects: a source change outside the active work package blocks the next gate.
 - **Every changed file of a work package needs a logged edit by the implementer.** A change
@@ -603,7 +613,7 @@ can start Claude Code itself:
   apart. No plugin agent has a shell; your own session's shell is governed by your permission
   rules.
 - A shell command can write the record file, the audit's files or the backlog directly. The
-  write hook covers the file tools, not Bash. A forged backlog can add an id and a state to
+  write hook covers the file tools, not Bash. A forged backlog can add an id, a state and a commit to
   the architect's brief, nothing more. While the project config is invalid, or names
   another artifact root than the file's, the hook protects by name instead: a
   `backlog.json` or `backlog.md` beside an `audits` folder, and the files of a folder

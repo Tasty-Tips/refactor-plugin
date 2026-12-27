@@ -2,6 +2,28 @@
 
 Versions follow semantic versioning. The version is in `.claude-plugin/plugin.json`.
 
+## 0.5.0 (2026-12-27)
+
+A smaller findings log in git, and findings fixed outside an audit.
+
+- `backlog.json` has one line per item, so a changed item is one changed line. Its content is
+  the same. A file in the old format is still read, and the next write converts it: expect one
+  large diff then. If you keep a `.prettierrc` of your own in the artifact root, give it
+  `requirePragma`, or your `prettier --check` may refuse the file.
+- New command `backlog resolve <id>... --commit <sha>` records that open items were fixed in a
+  commit outside an audit. It is refused for an unknown id, an item that is not open, a commit
+  git does not know, and while an audit is open. It writes the backlog and leaves the commit to
+  you.
+- Such an item has the new status `resolved` and keeps it through later audits. An audit that
+  finds it again opens it again, and its architect is told that it had been fixed.
+- `backlog` with an argument it does not know is refused; it used to print the list.
+
+**Older versions of the plugin cannot read a backlog that holds a `resolved` item** or one that
+was resolved once: they refuse the file. Upgrade the plugin everywhere the repository is audited
+before the first `backlog resolve`. The one-line format alone is readable by every version.
+
+Upgrading: finish or give up any open audit first.
+
 ## 0.4.1 (2026-12-24)
 
 - A work package may name files with square brackets, as file-based routers use them

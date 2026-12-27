@@ -87,21 +87,25 @@ export async function readArtifact(file, schemaName, label = file) {
     return document;
 }
 
+const indented = (document) => JSON.stringify(document, null, 4);
+
 /**
  * Validates, then writes through a temporary file so a killed run never leaves half a document.
  *
  * @param {string} file
  * @param {string} schemaName
  * @param {unknown} document
+ * @param {(document: any) => string} [format] How the document is laid out, for one whose
+ *   lines matter; it changes nothing of what the file parses to.
  */
-export async function writeArtifact(file, schemaName, document) {
+export async function writeArtifact(file, schemaName, document, format = indented) {
     const { valid, errors } = await validateDocument(schemaName, document);
     if (!valid) {
         throw new Error(
             `[project] refusing to write an invalid ${schemaName}: ${errors.join("; ")}`
         );
     }
-    writeText(file, `${JSON.stringify(document, null, 4)}\n`);
+    writeText(file, `${format(document)}\n`);
 }
 
 /**

@@ -257,7 +257,7 @@ const EVIDENCE_MISSING = "reconnaissance evidence is missing";
 
 /**
  * What earlier audits of the repository made of the code the accepted findings cite, from
- * the backlog: ids and states only, never text an earlier audit's agents wrote.
+ * the backlog: ids, states and commits only, never text an earlier audit's agents wrote.
  *
  * @returns {Promise<string[]>} One entry per finding the backlog knows from another audit.
  */
@@ -277,7 +277,7 @@ async function earlierDecisions(context, findings) {
         if (earlier.length > 0) {
             const last = earlier.at(-1);
             lines.push(
-                `${finding.id} is backlog item ${item.id} (${last.status} in audit ${last.auditId})`
+                `${finding.id} is backlog item ${item.id} (${last.status} in audit ${last.auditId}${last.resolvedIn ? `, then fixed in commit ${last.resolvedIn.slice(0, 10)}` : ""})`
             );
         }
     }

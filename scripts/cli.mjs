@@ -31,6 +31,9 @@
  *                                        set aside what was given up
  *   report                               run the closing checks and generate the report
  *   backlog                              what the audits of this repository have found so far
+ *   backlog resolve <id>... --commit <sha>
+ *                                        record that open items were fixed in a commit outside
+ *                                        an audit; refused while one is open
  *   methods                              the methods of the plugin: what `preflight --method` takes
  *   retrospective [--audit <id>]         write the measured part of a closed audit's retrospective
  *                                        (the last one's), keeping the judgement written below it
@@ -54,7 +57,13 @@ import { fileURLToPath } from "node:url";
 
 import { approvalProblems, readPlan, some } from "./lib/approval.mjs";
 import { supervise } from "./lib/autonomy.mjs";
-import { OPEN_STATUSES, backlogPath, readBacklog } from "./lib/backlog.mjs";
+import {
+    OPEN_STATUSES,
+    backlogPath,
+    readBacklog,
+    resolveItems,
+    writeBacklog,
+} from "./lib/backlog.mjs";
 import { plain } from "./lib/markdown.mjs";
 import { runChecks } from "./lib/checks.mjs";
 import { decideByDelegation } from "./lib/delegate.mjs";
@@ -66,6 +75,7 @@ import {
     currentBranch,
     gitVersion,
     headCommit,
+    resolveRef,
     trackedFiles,
 } from "./lib/git.mjs";
 import { AUTONOMOUS_FLAG, grantOf, requireGrant, scopeOf, waitingGrant } from "./lib/grants.mjs";
@@ -157,6 +167,9 @@ const USAGE = `Usage: refactor-audit <command>
                                        sets aside what was given up
   report                               Run the closing checks and generate the report
   backlog                              Print what the audits of this repository have found
+  backlog resolve <id>... --commit <sha>
+                                       Record that open backlog items were fixed in a commit
+                                       outside an audit; refused while an audit is open
   methods                              Print the plugin's methods (what --method takes)
   retrospective [--audit <id>]         Write what a closed audit (the last one) measured, for a
                                        retrospective; what was written below it is kept
@@ -653,6 +666,32 @@ function parseArgs(args, valued = []) {
         else flags[arg] = true;
     }
     return { flags, rest };
+}
+
+/**
+ * `backlog resolve`: the operator's record that open items were fixed outside an audit.
+ *
+ * @returns {Promise<number | undefined>}
+ * @throws {Problems} While an audit is open (its close writes the backlog), or when an item
+ *   or the commit is not one that can be recorded; then nothing is written.
+ */
+async function resolveInBacklog(args, cwd, io) {
+    const { flags, rest: ids } = parseArgs(args, ["--commit"]);
+    const { "--commit": ref, ...unknown } = flags;
+    if (ids.length === 0 || !ref || Object.keys(unknown).length > 0) return EXIT_USAGE;
+    const context = await requireContext(cwd);
+    if (context.audit) {
+        throw new Problems([
+            `audit ${context.audit.id} is open at stage ${context.state.stage}: resolve backlog items when it is closed`,
+        ]);
+    }
+    const { root, config } = context;
+    const commit = resolveRef(root, ref);
+    if (!commit) throw new Problems([`git knows no commit "${ref}"`]);
+    const rel = await writeBacklog(context, resolveItems(await readBacklog(context), ids, commit));
+    writeFormatSettings(root, config);
+    io.out(`resolved in ${commit.slice(0, 10)}: ${[...new Set(ids)].join(", ")}`);
+    io.out(`written, not committed: ${rel}, ${rel.replace(/\.json$/, ".md")}`);
 }
 
 const COMMANDS = {
@@ -1270,6 +1309,8 @@ const COMMANDS = {
     },
 
     async backlog(args, cwd, io) {
+        if (args[0] === "resolve") return resolveInBacklog(args.slice(1), cwd, io);
+        if (args.length > 0) return EXIT_USAGE;
         const context = await requireContext(cwd);
         const backlog = await readBacklog(context);
         const counts = {};

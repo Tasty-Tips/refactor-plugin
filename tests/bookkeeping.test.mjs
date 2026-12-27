@@ -33,7 +33,13 @@ import {
     removeDeadExport,
     writeAs,
 } from "../evals/lib/scaffold.mjs";
-import { fingerprintOf, foldAudit } from "../scripts/lib/backlog.mjs";
+import {
+    fingerprintOf,
+    foldAudit,
+    isConfirmed,
+    resolveItems,
+    writeBacklog,
+} from "../scripts/lib/backlog.mjs";
 import { categoryOf, partition } from "../scripts/lib/inventory.mjs";
 import { baseBranch, inFlight, requireNode } from "../scripts/lib/preflight.mjs";
 import { loadConfig, loadContext, saveState, writeText } from "../scripts/lib/project.mjs";
@@ -1154,6 +1160,173 @@ test("the backlog keeps one item per finding across audits, and folding again ch
         [planned(undefined), planned("active"), planned("verified")],
         ["approved", "in-progress", "verified"]
     );
+});
+
+test("backlog.json has one line per item, and a file in the old format is read and converted by the next write", async () => {
+    const { root } = await fixture("closed");
+    const rel = "docs/refactoring/backlog.json";
+    const written = text(root, rel);
+    const { items } = JSON.parse(written);
+    const lines = written.split("\n");
+    assert.deepEqual(lines.slice(0, 3), ["{", '    "schemaVersion": 1,', '    "items": [']);
+    assert.deepEqual(lines.slice(-4), [lines.at(-4), "    ]", "}", ""]);
+    assert.deepEqual(
+        lines.slice(3, -3).map((line) => JSON.parse(line.replace(/,$/, ""))),
+        items
+    );
+    // Every other artifact keeps its layout
+    const coverage = text(root, `${AUDIT_REL}/coverage.json`);
+    assert.equal(coverage, `${JSON.stringify(JSON.parse(coverage), null, 4)}\n`);
+
+    editJson(root, rel, () => {});
+    assert.notEqual(text(root, rel), written, "the old format");
+    assert.match((await cli(root, "backlog")).out, /^backlog: 7 items in /m);
+    const context = await loadContext(root);
+    await writeBacklog(context, JSON.parse(text(root, rel)));
+    assert.equal(text(root, rel), written);
+    await writeBacklog(context, { schemaVersion: 1, items: [] });
+    assert.equal(text(root, rel), '{\n    "schemaVersion": 1,\n    "items": []\n}\n');
+    await assert.rejects(
+        writeBacklog(context, { schemaVersion: 1, items: [{}] }),
+        /refusing to write an invalid backlog/
+    );
+});
+
+test("a finding fixed outside an audit is recorded with its commit, all of the ids or none", async () => {
+    const { root } = await fixture("closed");
+    const rel = "docs/refactoring/backlog.json";
+    const before = text(root, rel);
+    const { items } = JSON.parse(before);
+    const idOf = (title) => items.find((item) => title.test(item.title)).id;
+    const [chunk, search] = [idOf(/^chunk/), idOf(/^searchOrders/)];
+    put(root, "packages/core/src/fixed.mjs", "export const fixed = 1;\n");
+    commitAll(root, "fix: chunk() once");
+    const commit = git(root, "rev-parse", "HEAD");
+
+    for (const [args, message] of [
+        [[chunk, "B-0000000000", "--commit", commit], /"B-0000000000" is no item of the backlog/],
+        [[chunk, idOf(/^formatLegacy/), "--commit", commit], /B-\S+ is verified, not open/],
+        [[idOf(/^createExporter/), "--commit", commit], /B-\S+ is rejected, not open/],
+        [[chunk, "--commit", "f".repeat(40)], /git knows no commit "f{40}"/],
+        [[chunk, "--commit", git(root, "rev-parse", "HEAD^{tree}")], /git knows no commit/],
+    ])
+        await refused(root, ["backlog", "resolve", ...args], message);
+    for (const args of [
+        ["resolve"],
+        ["resolve", chunk],
+        ["resolve", chunk, "--commit"],
+        ["resolve", "--commit", commit],
+        ["resolve", chunk, "--commit", commit, "--force"],
+        ["resovle", chunk],
+    ])
+        assert.equal((await cli(root, "backlog", ...args)).code, 2, args.join(" "));
+    assert.equal(git(root, "status", "--porcelain"), "", "nothing was written");
+
+    const done = await cli(
+        root,
+        "backlog",
+        "resolve",
+        chunk,
+        search,
+        chunk,
+        "--commit",
+        commit.slice(0, 12)
+    );
+    assert.equal(done.code, 0, done.err);
+    assert.match(
+        done.out,
+        new RegExp(`^resolved in ${commit.slice(0, 10)}: ${chunk}, ${search}$`, "m")
+    );
+    assert.match(done.out, /^written, not committed: \S+backlog\.json, \S+backlog\.md$/m);
+    const after = JSON.parse(text(root, rel));
+    assert.equal((await validateDocument("backlog", after)).valid, true);
+    const resolved = after.items.find(({ id }) => id === chunk);
+    assert.equal(resolved.status, "resolved");
+    // What the audit made of it stays, and the commit is on the last source only
+    assert.deepEqual(
+        resolved.sources.map(({ status, resolvedIn }) => [status, resolvedIn]),
+        [
+            ["validated", undefined],
+            ["validated", commit],
+        ]
+    );
+    assert.equal(git(root, "diff", "--numstat", "--", rel).split("\t", 2).join(" "), "2 2");
+    assert.match(
+        text(root, "docs/refactoring/backlog.md"),
+        new RegExp(`\\| ${chunk} \\| resolved \\| .*\\(fixed in ${commit.slice(0, 10)}\\)`)
+    );
+    const listed = (await cli(root, "backlog")).out;
+    assert.match(listed, /^ {2}resolved: 2$/m);
+    assert.doesNotMatch(listed, new RegExp(`open: ${chunk}`));
+    await refused(
+        root,
+        ["backlog", "resolve", chunk, "--commit", commit],
+        /B-\S+ is resolved, not open/
+    );
+
+    // While an audit is open its close writes the backlog, and nothing else does
+    commitAll(root, "Record what was fixed");
+    const next = await cli(root, "preflight", "--id", "second");
+    assert.equal(next.code, 0, next.err);
+    assert.equal(json(root, "docs/refactoring/audits/second/preflight.json").backlog.open, 2);
+    await refused(
+        root,
+        ["backlog", "resolve", idOf(/^parseArgs nests/), "--commit", commit],
+        /audit second is open at stage \S+: resolve backlog items when it is closed/
+    );
+});
+
+test("a resolved item stays resolved through later audits, until one finds it again", () => {
+    const [found] = FINDINGS_A1.findings;
+    const finding = (id) => ({ ...found, id, evidence: [{ path: "a.mjs", note: "x" }] });
+    const audit = (auditId, findings, decisions = {}, tracked = ["a.mjs"]) => ({
+        auditId,
+        findings,
+        reviewed: new Map(Object.entries(decisions)),
+        plan: null,
+        record: null,
+        state: { workPackages: [] },
+        tracked: new Set(tracked),
+    });
+    const empty = { schemaVersion: 1, items: [] };
+    const statuses = ({ items }) => items.map(({ status }) => status);
+    const commit = "a".repeat(40);
+    const first = foldAudit(empty, audit("one", [finding("F1")], { F1: { decision: "accept" } }));
+    const [{ id }] = first.items;
+    const resolved = resolveItems(first, [id], commit);
+    assert.deepEqual(statuses(first), ["validated"], "the given backlog is not changed");
+    assert.deepEqual(statuses(resolved), ["resolved"]);
+
+    // An audit that does not find it, also when its files are gone
+    const untouched = foldAudit(resolved, audit("two", []));
+    assert.deepEqual(untouched, resolved);
+    assert.deepEqual(foldAudit(resolved, audit("two", [], {}, [])), resolved);
+
+    // Found again: open, by an analysis as by a review, and also when the close is repeated
+    for (const [decisions, status] of [
+        [{}, "discovered"],
+        [{ G1: { decision: "accept" } }, "validated"],
+    ]) {
+        const again = audit("three", [finding("G1")], decisions);
+        const open = foldAudit(untouched, again);
+        assert.deepEqual(statuses(open), [status]);
+        assert.deepEqual(foldAudit(open, again), open);
+        assert.deepEqual(statuses(foldAudit(open, audit("four", []))), [status]);
+        assert.equal(open.items[0].sources[0].resolvedIn, commit, "the history is kept");
+
+        // And fixed again
+        const twice = foldAudit(resolveItems(open, [id], "b".repeat(40)), audit("four", []));
+        assert.deepEqual(statuses(twice), ["resolved"]);
+        assert.deepEqual(
+            twice.items[0].sources.map(({ resolvedIn }) => resolvedIn),
+            [commit, "b".repeat(40)]
+        );
+    }
+
+    // Being fixed confirms no finding that nobody reviewed
+    const claimed = foldAudit(empty, audit("one", [finding("F1")]));
+    assert.equal(isConfirmed(resolveItems(claimed, [id], commit).items[0]), false);
+    assert.equal(isConfirmed(resolved.items[0]), true);
 });
 
 test("the prompt hook marks the session, and the CLI changes an audit only from a session it marked", async () => {
